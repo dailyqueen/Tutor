@@ -282,6 +282,41 @@
     document.getElementById('ks-enroll-modal')?.classList.add('open');
   }
 
+  function openQrPosterModal() {
+    let modal = document.getElementById('ks-qr-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'ks-qr-modal';
+      modal.className = 'modal-backdrop';
+      document.body.appendChild(modal);
+    }
+
+    const siteUrl = 'https://dailyqueen.github.io/Tutor/';
+    modal.innerHTML = `
+      <div class="modal-box" style="text-align:center; max-width:440px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-family:var(--font-heading);">📱 QR Code เข้าสู่เว็บไซต์</strong>
+          <button type="button" class="util-btn no-print" id="close-qr-modal">✕</button>
+        </div>
+        <img src="assets/feen-avatar.jpg" alt="พี่ฟีน" style="width:68px; height:68px; border-radius:50%; border:3px solid var(--primary); object-fit:cover; margin-bottom:6px;">
+        <h3 style="margin-bottom:4px;">บ้านคิดส์เก่ง Tutor By Feen</h3>
+        <p style="font-size:0.88rem; margin-bottom:14px;">สแกน QR Code เพื่อเข้าเรียน ป.1–ป.6 ครบ 5 วิชา เกม สไลด์สอน และใบงานได้ทันที!</p>
+        <div style="background:#fff; padding:16px; border-radius:20px; border:3px dashed var(--primary); display:inline-block; margin-bottom:12px;">
+          <img src="assets/website-qr.png" alt="QR Code บ้านคิดส์เก่ง Tutor By Feen" style="width:220px; height:220px; display:block;">
+        </div>
+        <div style="font-size:0.84rem; font-weight:700; color:var(--primary); word-break:break-all; margin-bottom:16px;">${siteUrl}</div>
+        <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;" class="no-print">
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ พิมพ์ป้าย QR ติดห้องเรียน</button>
+          <a href="assets/website-qr.png" download="KidsSmart-By-Feen-QR.png" class="btn btn-secondary btn-sm">📥 ดาวน์โหลดรูป QR</a>
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('open');
+    modal.querySelector('#close-qr-modal').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+  }
+
   /* =========================================================
      3. Lesson & Worksheet Mini-Game Modal (เล่นเกมประจำคาบ/ใบงาน)
      ========================================================= */
@@ -424,6 +459,7 @@
               <button type="button" class="util-btn ${prefs.template === 'classic' ? 'active' : ''}" data-tpl="classic">${escapeHtml(t('tplClassic'))}</button>
             </div>
             <div class="utility-group">
+              <button type="button" class="util-btn" id="open-qr-btn" title="แสดง QR Code สำหรับสแกนเข้าเว็บ">📱 QR แชร์เว็บ</button>
               <a href="p1.html" class="util-btn" style="background:var(--success-soft); color:var(--success); border-color:var(--success);">🚀 เข้าเรียนเลย (ไม่ลงชื่อ)</a>
               <button type="button" class="util-btn active" id="open-enroll-btn">
                 ${student ? `🎓 ${escapeHtml(student.nickname)} (ป.${student.grade})` : `📝 ${escapeHtml(t('btnRegister'))} (ไม่บังคับ)`}
@@ -486,6 +522,7 @@
         b.addEventListener('click', () => { savePrefs({ template: b.dataset.tpl }); renderLayout(); })
       );
       document.getElementById('open-enroll-btn')?.addEventListener('click', openEnrollmentModal);
+      document.getElementById('open-qr-btn')?.addEventListener('click', openQrPosterModal);
     }
 
     const footerEl = document.getElementById('site-footer');
@@ -513,13 +550,22 @@
                 <li><a href="attendance.html">📋 ${escapeHtml(t('navAttendance'))}</a></li>
               </ul>
             </div>
+            <div>
+              <h4>📱 สแกนเข้าสู่เว็บไซต์</h4>
+              <div class="footer-qr-card">
+                <img src="assets/website-qr.png" alt="QR Code สแกนเข้าเว็บ บ้านคิดส์เก่ง Tutor By Feen">
+                <small>สแกนด้วยมือถือ/แท็บเล็ตเพื่อเข้าเรียนทันที</small>
+                <button type="button" class="util-btn" id="footer-qr-zoom" style="margin-top:6px; width:100%; justify-content:center;">🔍 ขยาย / พิมพ์ QR</button>
+              </div>
+            </div>
           </div>
           <div class="footer-bottom">
             <span>© ${new Date().getFullYear()} บ้านคิดส์เก่ง Tutor By Feen (ป.1–ป.6)</span>
-            <span>ครบ 5 วิชาหลัก • เกมประจำคาบ • ใบงานพิมพ์ได้ • ออฟไลน์ 100%</span>
+            <span>ครบ 5 วิชาหลัก • สไลด์สอนทุกคาบ • เกม • ใบงานพิมพ์ได้ • ออฟไลน์ 100%</span>
           </div>
         </div>
       `;
+      document.getElementById('footer-qr-zoom')?.addEventListener('click', openQrPosterModal);
     }
   }
 
@@ -656,10 +702,23 @@
         return `${g.shortName} ${g.title} ${g.summary} ${g.highlights.join(' ')} ${mathUnits} ${extraUnits}`.toLowerCase().includes(q);
       });
 
+      const gradeCovers = [
+        'assets/classroom-hero.jpg',
+        'assets/subj-math.jpg',
+        'assets/subj-science.jpg',
+        'assets/subj-social.jpg',
+        'assets/subj-english.jpg',
+        'assets/subj-thai.jpg'
+      ];
+
       gridEl.innerHTML = filtered
         .map(
           (g) => `
           <article class="grade-card" style="--card-accent:${g.color}; --card-soft:${g.softColor};">
+            <div class="grade-card-cover">
+              <img src="${gradeCovers[(g.id - 1) % gradeCovers.length]}" alt="หน้าปกบทเรียน ${escapeHtml(g.shortName)}" loading="lazy">
+              <span class="grade-card-cover-badge">📽️ มีสไลด์สอนครบ 5 วิชา</span>
+            </div>
             <div class="grade-card-top">
               <span class="grade-badge">${escapeHtml(prefs.lang === 'en' ? g.shortEn : g.shortName)}</span>
               <span style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(g.hours)}</span>
@@ -852,12 +911,16 @@
           ? [...grade.semesters[1], ...grade.semesters[2]]
           : (grade.extraSubjects && grade.extraSubjects[subjId]) || [];
 
+      const coverPhoto = SUBJ_PHOTOS[subjId] || 'assets/classroom-hero.jpg';
+      const subjObj = DATA.subjects.find((x) => x.id === subjId);
+
       unitsContainer.innerHTML = units
         .map(
           (u, idx) => `
           <div class="unit-item ${idx === 0 ? 'open' : ''}">
             <button type="button" class="unit-header">
               <div class="unit-title-group">
+                <img src="${coverPhoto}" alt="หน้าปกคาบที่ ${u.unit}" class="unit-cover-thumb">
                 <span class="unit-num">${u.unit}</span>
                 <div>
                   <div class="unit-title">คาบที่ ${u.unit}: ${escapeHtml(u.title)}</div>
@@ -867,6 +930,16 @@
               <span>▾</span>
             </button>
             <div class="unit-body">
+              <div class="unit-cover-hero">
+                <img src="${coverPhoto}" alt="ภาพหน้าปก ${escapeHtml(u.title)}">
+                <div class="unit-cover-overlay">
+                  <div>
+                    <span class="badge badge-accent" style="margin-bottom:4px;">${subjObj ? subjObj.icon + ' ' + escapeHtml(subjObj.nameTh) : ''} • ${escapeHtml(grade.shortName)}</span>
+                    <h4>คาบที่ ${u.unit}: ${escapeHtml(u.title)}</h4>
+                  </div>
+                  <img src="assets/feen-avatar.jpg" alt="ครูฟีน" class="unit-cover-feen">
+                </div>
+              </div>
               <div class="unit-body-grid">
                 <div>
                   <h4>จุดประสงค์การเรียนรู้</h4>
@@ -1214,7 +1287,10 @@
                 <span class="badge badge-primary">ป.${w.grade} • ${s ? s.icon + ' ' + s.nameTh : ''}</span>
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-cartoon-game btn-sm no-print play-ws-game" data-ws="${w.id}">🎮 เล่นเกมทบทวนใบงานนี้</button>
-                  <span style="font-size:0.84rem; color:var(--text-muted);">ชื่อ-สกุล: ___________________</span>
+                  <div class="ws-qr-mini">
+                    <img src="assets/website-qr.png" alt="QR Code ตรวจเฉลย">
+                    <div style="font-size:0.72rem; line-height:1.3;"><strong>สแกนเข้าเว็บ</strong><br>ดูสไลด์ &amp; เล่นเกม</div>
+                  </div>
                 </div>
               </div>
               <h3>${escapeHtml(w.title)}</h3>
