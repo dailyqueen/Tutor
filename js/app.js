@@ -10,7 +10,29 @@
   const I18N = window.KS_I18N;
   const MASCOTS = window.KS_MASCOTS;
   const ILLUS = window.KS_SUBJECT_ILLUS || {};
+  const SFX = window.KS_AUDIO || {
+    isEnabled: () => false,
+    setEnabled: () => {},
+    playSchoolBell: () => {},
+    playCorrect: () => {},
+    playWrong: () => {},
+    playTick: () => {},
+    playTimeUp: () => {},
+    playFanfare: () => {},
+    playPageTurn: () => {},
+    playSparkle: () => {},
+    stopSpeech: () => {},
+    teachUnit: () => {}
+  };
   if (!DATA || !I18N || !MASCOTS) return;
+
+  const SUBJ_PHOTOS = {
+    math: 'assets/subj-math.jpg',
+    science: 'assets/subj-science.jpg',
+    social: 'assets/subj-social.jpg',
+    english: 'assets/subj-english.jpg',
+    thai: 'assets/subj-thai.jpg'
+  };
 
   const PREFS_KEY = 'ks_prefs_feen_v2';
   const STUDENT_KEY = 'ks_student_profile_v1';
@@ -319,8 +341,14 @@
         `;
         body.querySelectorAll('[data-v]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            if (Number(btn.dataset.v) === ans) score++;
+            if (Number(btn.dataset.v) === ans) {
+              score++;
+              SFX.playCorrect();
+            } else {
+              SFX.playWrong();
+            }
             step++;
+            if (step >= total) SFX.playFanfare();
             nextCalc();
           });
         });
@@ -360,6 +388,9 @@
               </button>
               <button type="button" class="util-btn" id="quick-lang-btn">
                 🌐 ${prefs.lang === 'th' ? 'EN' : 'TH'}
+              </button>
+              <button type="button" class="util-btn ${SFX.isEnabled() ? 'active' : ''}" id="quick-sound-btn" title="เปิด/ปิดเสียงประกอบการสอนและเอฟเฟค">
+                ${SFX.isEnabled() ? '🔊 เสียง: เปิด' : '🔇 ปิดเสียง'}
               </button>
               <span class="utility-divider"></span>
               <button type="button" class="util-btn ${prefs.fontScale === 0.9 ? 'active' : ''}" data-font="0.9">A-</button>
@@ -420,6 +451,12 @@
       document.getElementById('quick-lang-btn')?.addEventListener('click', () => {
         savePrefs({ lang: prefs.lang === 'th' ? 'en' : 'th' });
         rerenderAll();
+      });
+      document.getElementById('quick-sound-btn')?.addEventListener('click', () => {
+        const next = !SFX.isEnabled();
+        SFX.setEnabled(next);
+        if (next) SFX.playSparkle();
+        renderLayout();
       });
       headerEl.querySelectorAll('[data-font]').forEach((b) =>
         b.addEventListener('click', () => { savePrefs({ fontScale: Number(b.dataset.font) }); renderLayout(); })
@@ -506,13 +543,9 @@
             <h1>${escapeHtml(t('heroTitle'))}</h1>
             <p class="hero-lead">${escapeHtml(t('heroLead'))}</p>
             <div class="hero-actions">
-              ${
-                student
-                  ? `<a href="p${student.grade}.html" class="btn btn-primary">🚀 เข้าห้องเรียน ป.${student.grade} ของฉัน</a>`
-                  : `<button type="button" class="btn btn-primary" id="hero-enroll-btn">📝 ${escapeHtml(t('heroCtaEnroll'))}</button>`
-              }
+              <a href="p${student ? student.grade : 1}.html" class="btn btn-primary" id="hero-start-class">🔔 เข้าห้องเรียนได้เลย (ไม่ต้องสมัคร)</a>
               <a href="games.html" class="btn btn-cartoon-game">🎮 ${escapeHtml(t('heroCtaGames'))}</a>
-              <a href="attendance.html" class="btn btn-secondary">📋 ${escapeHtml(t('navAttendance'))}</a>
+              <button type="button" class="btn btn-audio" id="hero-bell-demo">🔊 ฟังเสียงครูฟีนต้อนรับ</button>
             </div>
             <div class="hero-stats">
               <div class="stat-box"><div class="stat-value">5 วิชา</div><div class="stat-label">คณิต วิทย์ สังคม อังกฤษ ไทย</div></div>
@@ -523,6 +556,10 @@
           </div>
 
           <div class="mascot-stage">
+            <div class="classroom-banner-photo">
+              <img src="assets/classroom-hero.jpg" alt="ห้องเรียนจำลองเสมือนจริง บ้านคิดส์เก่ง By Feen">
+              <span class="classroom-banner-tag">🏫 ห้องเรียนเสมือนจริง • มีเสียงสอน &amp; เอฟเฟคครบ</span>
+            </div>
             <div class="mascot-bubble">${escapeHtml(mascotMsg)}</div>
             <div class="feen-hero-showcase">
               <div class="feen-portrait-card">
@@ -555,8 +592,8 @@
               .map(
                 (s) => `
                 <article class="subject-card" style="--subj-color:${s.color}; --subj-soft:${s.soft};">
-                  <div class="subj-illus">${ILLUS[s.id] || s.icon}</div>
-                  <h3 style="font-size:1.03rem;">${escapeHtml(prefs.lang === 'en' ? s.nameEn : s.nameTh)}</h3>
+                  <div class="subj-illus"><img src="${SUBJ_PHOTOS[s.id]}" alt="${escapeHtml(s.nameTh)}" loading="lazy"></div>
+                  <h3 style="font-size:1.03rem;">${s.icon} ${escapeHtml(prefs.lang === 'en' ? s.nameEn : s.nameTh)}</h3>
                   <p style="font-size:0.84rem; margin-bottom:10px;">${escapeHtml(prefs.lang === 'en' ? s.descEn : s.descTh)}</p>
                   <a href="games.html" class="util-btn">🎮 เล่นเกมวิชานี้</a>
                 </article>`
@@ -583,7 +620,12 @@
       </section>
     `;
 
-    document.getElementById('hero-enroll-btn')?.addEventListener('click', openEnrollmentModal);
+    document.getElementById('hero-bell-demo')?.addEventListener('click', () => {
+      SFX.playSchoolBell();
+      setTimeout(() => {
+        SFX.speakLesson('สวัสดีจ้าเด็กๆ ยินดีต้อนรับสู่สถาบันกวดวิชาบ้านคิดส์เก่ง บายฟีน เข้าเรียนได้ทันทีทั้ง 5 วิชา ป.1 ถึง ป.6 เลยนะคะ!', 'th-TH');
+      }, 950);
+    });
     const gridEl = document.getElementById('grade-grid');
     const searchInput = document.getElementById('topic-search');
 
@@ -665,7 +707,12 @@
           answered = true;
           const chosen = Number(btn.dataset.idx);
           const isCorrect = chosen === item.answer;
-          if (isCorrect) score++;
+          if (isCorrect) {
+            score++;
+            SFX.playCorrect();
+          } else {
+            SFX.playWrong();
+          }
 
           container.querySelectorAll('.quiz-option').forEach((b, i) => {
             b.disabled = true;
@@ -695,6 +742,7 @@
 
     function renderSummary() {
       const percent = Math.round((score / questions.length) * 100);
+      SFX.playFanfare();
       if (options.storageKey) {
         try {
           const prev = Number(localStorage.getItem(options.storageKey) || 0);
@@ -721,7 +769,6 @@
   function initGradePage() {
     const root = document.getElementById('grade-page-root');
     if (!root) return;
-    if (!getStudent()) { renderLockGate(root); return; }
 
     const gradeId = Number(document.body.dataset.grade || 1);
     const grade = DATA.grades.find((g) => g.id === gradeId);
@@ -815,6 +862,8 @@
                 </div>
               </div>
               <div class="unit-action-bar no-print">
+                <button type="button" class="btn btn-audio btn-sm play-unit-teach" data-idx="${idx}" data-subj="${subjId}">🔊 ฟังคุณครูฟีนสอนคาบนี้</button>
+                <button type="button" class="btn btn-secondary btn-sm stop-unit-teach">⏹️ หยุดเสียง</button>
                 <button type="button" class="btn btn-cartoon-game btn-sm play-unit-game" data-title="${escapeHtml(u.title)}" data-subj="${subjId}">🎮 เล่นเกมประจำคาบนี้</button>
                 <a href="worksheets.html" class="btn btn-secondary btn-sm">📄 ทำใบงานประจำคาบ</a>
               </div>
@@ -824,7 +873,22 @@
         .join('');
 
       unitsContainer.querySelectorAll('.unit-header').forEach((btn) => {
-        btn.addEventListener('click', () => btn.parentElement.classList.toggle('open'));
+        btn.addEventListener('click', () => {
+          btn.parentElement.classList.toggle('open');
+          SFX.playPageTurn();
+        });
+      });
+
+      unitsContainer.querySelectorAll('.play-unit-teach').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const u = units[Number(btn.dataset.idx)];
+          const sObj = DATA.subjects.find((x) => x.id === btn.dataset.subj);
+          if (u) SFX.teachUnit(u, grade.shortName, sObj ? sObj.nameTh : '');
+        });
+      });
+
+      unitsContainer.querySelectorAll('.stop-unit-teach').forEach((btn) => {
+        btn.addEventListener('click', () => SFX.stopSpeech());
       });
 
       unitsContainer.querySelectorAll('.play-unit-game').forEach((btn) => {
@@ -862,7 +926,6 @@
   function initGamesPage() {
     const root = document.getElementById('games-root');
     if (!root) return;
-    if (!getStudent()) { renderLockGate(root); return; }
 
     root.innerHTML = `
       <section class="page-banner">
@@ -917,8 +980,13 @@
         `;
         area.querySelectorAll('[data-val]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            if (Number(btn.dataset.val) === currentAns) score += 10;
-            else score = Math.max(0, score - 5);
+            if (Number(btn.dataset.val) === currentAns) {
+              score += 10;
+              SFX.playCorrect();
+            } else {
+              score = Math.max(0, score - 5);
+              SFX.playWrong();
+            }
             document.getElementById('speed-score').textContent = String(score);
             nextProblem();
           });
@@ -941,6 +1009,7 @@
       `;
 
       document.getElementById('start-speed-btn').addEventListener('click', () => {
+        SFX.playSchoolBell();
         timeLeft = 30; score = 0;
         document.getElementById('speed-score').textContent = '0';
         nextProblem();
@@ -948,8 +1017,10 @@
           timeLeft--;
           const tEl = document.getElementById('speed-time');
           if (tEl) tEl.textContent = String(timeLeft);
+          if (timeLeft > 0) SFX.playTick(timeLeft <= 5);
           if (timeLeft <= 0) {
             stopTimer();
+            SFX.playTimeUp();
             document.getElementById('speed-area').innerHTML = `
               <h3>⏰ หมดเวลา! คุณทำได้ ${score} คะแนน 🎉</h3>
               <button type="button" class="btn btn-primary" id="replay-speed">เล่นอีกครั้ง</button>
@@ -986,6 +1057,7 @@
           if (btn.classList.contains('flipped') || btn.classList.contains('matched') || flipped.length === 2) return;
           btn.classList.add('flipped');
           btn.textContent = deck[i].text;
+          SFX.playPageTurn();
           flipped.push({ i, btn });
 
           if (flipped.length === 2) {
@@ -994,9 +1066,14 @@
             const [a, b] = flipped;
             if (deck[a.i].pairId === deck[b.i].pairId) {
               a.btn.classList.add('matched'); b.btn.classList.add('matched');
+              SFX.playCorrect();
               flipped = []; matched++;
-              if (matched === pairs.length) setTimeout(() => alert(`เก่งมาก! พี่ฟีนให้ 5 ดาวเลย จับคู่ครบใน ${moves} ครั้ง 🎉`), 200);
+              if (matched === pairs.length) {
+                SFX.playFanfare();
+                setTimeout(() => alert(`เก่งมาก! พี่ฟีนให้ 5 ดาวเลย จับคู่ครบใน ${moves} ครั้ง 🎉`), 200);
+              }
             } else {
+              SFX.playWrong();
               setTimeout(() => {
                 a.btn.classList.remove('flipped'); b.btn.classList.remove('flipped');
                 a.btn.textContent = '❓'; b.btn.textContent = '❓';
@@ -1042,7 +1119,6 @@
   function initWorksheetsPage() {
     const root = document.getElementById('worksheets-root');
     if (!root) return;
-    if (!getStudent()) { renderLockGate(root); return; }
 
     let filterGrade = 'all';
     let showAnswers = false;
@@ -1282,8 +1358,6 @@
      11. Quiz Center & Formulas Library
      ========================================================= */
   function initQuizPage() {
-    const main = document.querySelector('main');
-    if (!getStudent() && main) { renderLockGate(main); return; }
     const selectorEl = document.getElementById('quiz-grade-selector');
     const quizBox = document.getElementById('quiz-center-box');
     const statsEl = document.getElementById('quiz-best-scores');
@@ -1309,8 +1383,6 @@
   }
 
   function initFormulasPage() {
-    const main = document.querySelector('main');
-    if (!getStudent() && main) { renderLockGate(main); return; }
     const filterEl = document.getElementById('formula-filters');
     const gridEl = document.getElementById('formula-grid');
     const searchEl = document.getElementById('formula-search');

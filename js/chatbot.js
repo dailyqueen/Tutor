@@ -28,9 +28,9 @@
     {
       keywords: ['สมัคร', 'ลงทะเบียน', 'บัตรนักเรียน', 'ล็อก', 'ปลดล็อก', 'enroll', 'register', 'sign up', 'login', 'id card'],
       answerTh:
-        'การสมัครเรียนทำได้ฟรีใน 1 นาทีจ้า! กดปุ่ม <strong>“📝 สมัครเรียน”</strong> ที่มุมขวาบน จากนั้นกรอกชื่อ-นามสกุล ชื่อเล่น ระดับชั้น ป.1–ป.6 เบอร์ผู้ปกครอง และเลือกตัวการ์ตูน (หรือกด “กรอกข้อมูลตัวอย่างอัตโนมัติ”) เพื่อรับบัตรนักเรียนและปลดล็อกบทเรียน เกม ใบงาน และแบบทดสอบทั้งหมดทันที!',
+        'ตอนนี้<strong>เข้าเรียน เล่นเกม ทำใบงาน และทำแบบทดสอบได้ทันทีโดยไม่ต้องลงทะเบียนก่อน</strong>เลยจ้า! ส่วนปุ่ม <strong>“📝 สมัครเรียน”</strong> มุมขวาบนมีไว้สำหรับน้องๆ ที่อยากสร้างบัตรนักเรียนหรือดึงชื่อเข้าห้องเรียนออฟไลน์นะ 💜',
       answerEn:
-        'Enrollment is free and takes under 1 minute! Click <strong>“📝 Enroll Now”</strong> at the top-right, fill in your name, grade (G.1–G.6), parent phone, and choose an avatar (or click Auto-Fill Demo) to unlock all lessons, games, worksheets, and quizzes!'
+        'You can now <strong>access all lessons, games, worksheets, and quizzes immediately without registering</strong>! The optional <strong>“📝 Enroll Now”</strong> button is only for creating a Student ID card or syncing with offline attendance. 💜'
     },
     {
       keywords: ['เกม', 'เล่นเกม', 'คิดเลขไว', 'จับคู่', 'game', 'games', 'play'],
