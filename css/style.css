@@ -852,8 +852,215 @@ input, select, textarea { font-family: var(--font-body); font-size: 0.96rem; col
   .memory-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
+/* =========================================================
+   Offline Feen Chatbot Widget (Bottom-Right)
+   ========================================================= */
+.feen-chat-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 950;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px 6px 6px;
+  border-radius: 999px;
+  border: 2.5px solid #fff;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(109, 40, 217, 0.38);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.feen-chat-fab:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 12px 28px rgba(109, 40, 217, 0.45);
+}
+
+.feen-chat-fab img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 2px solid #fff;
+}
+
+.feen-chat-window {
+  position: fixed;
+  right: 20px;
+  bottom: 84px;
+  z-index: 951;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  height: 500px;
+  max-height: calc(100vh - 110px);
+  background: var(--bg-surface);
+  border: 2.5px solid var(--primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.feen-chat-window.open {
+  display: flex;
+}
+
+.feen-chat-header {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: #fff;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.feen-chat-header-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.feen-chat-header-info img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 2px solid #fff;
+}
+
+.feen-chat-header h4 {
+  color: #fff;
+  margin: 0;
+  font-size: 0.96rem;
+}
+
+.feen-chat-header small {
+  display: block;
+  font-size: 0.74rem;
+  opacity: 0.92;
+}
+
+.feen-chat-close {
+  background: rgba(255, 255, 255, 0.22);
+  border: none;
+  color: #fff;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.feen-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg-page);
+}
+
+.chat-msg {
+  max-width: 86%;
+  padding: 10px 13px;
+  border-radius: 16px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.chat-msg.bot {
+  align-self: flex-start;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-color);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-msg.user {
+  align-self: flex-end;
+  background: var(--primary);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-msg a {
+  display: inline-block;
+  margin-top: 6px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.feen-chat-chips {
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-color);
+}
+
+.chat-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.chat-chip:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.feen-chat-form {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border-top: 1.5px solid var(--border-color);
+}
+
+.feen-chat-form input {
+  flex: 1;
+  border: 1.5px solid var(--border-color);
+  border-radius: 999px;
+  padding: 8px 14px;
+  outline: none;
+  font-size: 0.9rem;
+}
+
+.feen-chat-form input:focus {
+  border-color: var(--primary);
+}
+
+.feen-chat-form button {
+  border: none;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--primary);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  cursor: pointer;
+}
+
 @media print {
-  .utility-bar, .site-header, .site-footer, .grade-switcher, .btn, .modal-backdrop, .no-print { display: none !important; }
+  .utility-bar, .site-header, .site-footer, .grade-switcher, .btn, .modal-backdrop, .no-print, .feen-chat-fab, .feen-chat-window { display: none !important; }
   .unit-body { display: block !important; }
   body { background: #fff !important; color: #000 !important; }
 }
