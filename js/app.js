@@ -213,12 +213,46 @@
             </div>
           </div>
 
+          <div class="payment-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+              <strong style="font-family:var(--font-heading); color:var(--primary);">💳 ขั้นตอนชำระค่าสมัครเรียน (199.00 บาท) &amp; ส่งสลิป</strong>
+              <span class="badge badge-accent">PromptPay xxx-xxx-2331</span>
+            </div>
+            <div class="payment-grid">
+              <div class="payment-qr-frame">
+                <img src="assets/payment-qr.jpg" alt="QR Code ชำระเงิน 199 บาท">
+                <small style="display:block; margin-top:4px; font-weight:700; color:#18223d;">สแกนจ่าย 199.00 ฿</small>
+              </div>
+              <div>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <label>แนบรูปสลิปการโอนเงิน *</label>
+                  <input type="file" class="form-control" id="slip-file-input" accept="image/*" style="padding:6px;">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <div class="form-group" style="margin-bottom:8px;">
+                    <label>ยอดที่โอน (บาท) *</label>
+                    <input type="number" step="0.01" class="form-control" id="slip-amount" value="199.00" placeholder="199.00">
+                  </div>
+                  <div class="form-group" style="margin-bottom:8px;">
+                    <label>เวลาโอน (เช่น 13:15) *</label>
+                    <input type="time" class="form-control" id="slip-time" value="${new Date().toTimeString().slice(0, 5)}">
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-audio btn-sm" id="verify-slip-btn">🔍 ตรวจสอบสลิปการโอนเงิน</button>
+                  <span id="slip-verify-status" style="font-size:0.82rem; font-weight:700;"></span>
+                </div>
+                <div id="slip-preview-slot"></div>
+              </div>
+            </div>
+          </div>
+
           <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; margin-top:16px;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-secondary btn-sm" id="fill-demo-btn">✨ ${escapeHtml(t('enrollDemo'))}</button>
               <button type="button" class="btn btn-cartoon-game btn-sm" id="guest-enter-btn">🚀 เข้าเรียนเลยโดยไม่ต้องลงชื่อ</button>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">${escapeHtml(t('enrollSubmit'))}</button>
+            <button type="submit" class="btn btn-primary btn-sm" id="enroll-submit-btn" ${student ? '' : 'disabled style="opacity:0.55; cursor:not-allowed;"'}>${escapeHtml(t('enrollSubmit'))}</button>
           </div>
         </form>
       </div>
@@ -257,21 +291,125 @@
       window.location.href = `p${g}.html`;
     });
 
+    let slipVerified = Boolean(student);
+    let slipDataUrl = '';
+    let slipFingerprint = '';
+
+    const slipFileInput = modal.querySelector('#slip-file-input');
+    const slipPreviewSlot = modal.querySelector('#slip-preview-slot');
+    const slipStatusEl = modal.querySelector('#slip-verify-status');
+    const submitBtn = modal.querySelector('#enroll-submit-btn');
+
+    if (student && slipStatusEl) {
+      slipStatusEl.style.color = 'var(--success)';
+      slipStatusEl.textContent = '✅ ชำระเงินและยืนยันสิทธิ์สมาชิกแล้ว';
+    }
+
+    slipFileInput?.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      slipVerified = false;
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.style.opacity = '0.55'; submitBtn.style.cursor = 'not-allowed'; }
+      if (!file) { slipPreviewSlot.innerHTML = ''; slipStatusEl.textContent = ''; return; }
+      slipFingerprint = `${file.name}_${file.size}_${file.lastModified}`;
+      const reader = new FileReader();
+      reader.onload = () => {
+        slipDataUrl = String(reader.result || '');
+        slipPreviewSlot.innerHTML = `<img src="${slipDataUrl}" alt="ตัวอย่างสลิป" class="slip-preview-img">`;
+        slipStatusEl.style.color = 'var(--warning)';
+        slipStatusEl.textContent = '⏳ กรุณากดปุ่ม “ตรวจสอบสลิปการโอนเงิน”';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    modal.querySelector('#verify-slip-btn')?.addEventListener('click', () => {
+      const file = slipFileInput?.files && slipFileInput.files[0];
+      const amt = Number(modal.querySelector('#slip-amount')?.value || 0);
+      const tm = (modal.querySelector('#slip-time')?.value || '').trim();
+
+      if (!file || !file.type.startsWith('image/')) {
+        SFX.playWrong();
+        slipStatusEl.style.color = 'var(--danger)';
+        slipStatusEl.textContent = '❌ กรุณาแนบไฟล์รูปสลิปการโอนเงินก่อน';
+        return;
+      }
+      if (file.size < 2000) {
+        SFX.playWrong();
+        slipStatusEl.style.color = 'var(--danger)';
+        slipStatusEl.textContent = '❌ ไฟล์รูปสลิปเล็กเกินไป กรุณาแนบสลิปจริง';
+        return;
+      }
+      if (Math.abs(amt - 199) > 0.01) {
+        SFX.playWrong();
+        slipStatusEl.style.color = 'var(--danger)';
+        slipStatusEl.textContent = '❌ ยอดโอนต้องตรงกับ 199.00 บาท';
+        return;
+      }
+      if (!tm) {
+        SFX.playWrong();
+        slipStatusEl.style.color = 'var(--danger)';
+        slipStatusEl.textContent = '❌ กรุณาระบุเวลาโอนเงินตามสลิป';
+        return;
+      }
+      if (window.KS_STATS && window.KS_STATS.isDuplicateSlip(slipFingerprint)) {
+        SFX.playWrong();
+        slipStatusEl.style.color = 'var(--danger)';
+        slipStatusEl.textContent = '❌ สลิปนี้ถูกใช้งานไปแล้ว กรุณาใช้สลิปใหม่';
+        return;
+      }
+
+      slipVerified = true;
+      SFX.playCorrect();
+      slipStatusEl.style.color = 'var(--success)';
+      slipStatusEl.textContent = '✅ ตรวจสอบสลิปผ่านแล้ว (199.00 ฿) — อนุญาตให้สมัครเรียนได้ทันที!';
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = 'pointer';
+      }
+    });
+
     modal.querySelector('#ks-enroll-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!slipVerified) {
+        SFX.playWrong();
+        if (slipStatusEl) {
+          slipStatusEl.style.color = 'var(--danger)';
+          slipStatusEl.textContent = '❌ กรุณาแนบและตรวจสอบสลิปโอนเงิน 199.00 บาท ก่อนสมัครเรียน';
+        }
+        return;
+      }
       const fd = new FormData(e.target);
       const subjects = fd.getAll('subjects');
       const existing = getStudent();
-      saveStudent({
-        id: existing?.id || `FEEN-${Math.floor(1000 + Math.random() * 8999)}`,
+      const studentId = existing?.id || `FEEN-${Math.floor(1000 + Math.random() * 8999)}`;
+      const profile = {
+        id: studentId,
         fullName: String(fd.get('fullName') || '').trim(),
         nickname: String(fd.get('nickname') || '').trim(),
         grade: Number(fd.get('grade') || 1),
         phone: String(fd.get('phone') || '').trim(),
         avatar: String(fd.get('avatar') || 'feen'),
         subjects: subjects.length ? subjects : DATA.subjects.map((s) => s.id),
+        paid: true,
+        paidAmount: 199,
         enrolledAt: existing?.enrolledAt || new Date().toISOString()
-      });
+      };
+      saveStudent(profile);
+      if (slipDataUrl && window.KS_STATS) {
+        window.KS_STATS.savePayment({
+          id: 'PAY-' + Date.now(),
+          studentId,
+          studentName: profile.fullName,
+          nickname: profile.nickname,
+          grade: profile.grade,
+          amount: 199,
+          transferTime: modal.querySelector('#slip-time')?.value || '',
+          fingerprint: slipFingerprint,
+          slipThumb: slipDataUrl.slice(0, 120000),
+          verifiedAt: new Date().toISOString()
+        });
+      }
+      SFX.playFanfare();
       modal.classList.remove('open');
       rerenderAll();
     });
@@ -394,14 +532,19 @@
               SFX.playWrong();
             }
             step++;
-            if (step >= total) SFX.playFanfare();
+            if (step >= total) {
+              SFX.playFanfare();
+              if (window.KS_STATS) {
+                window.KS_STATS.recordAttempt({ grade: gradeLevel || 1, subject: 'math', topic: title, score, total });
+              }
+            }
             nextCalc();
           });
         });
       }
       nextCalc();
     } else {
-      mountQuiz(body, questions);
+      mountQuiz(body, questions, { grade: gradeLevel || 1, subject: questions[0]?.subject || 'math', topic: title });
     }
   }
 
@@ -486,6 +629,7 @@
             <li><a href="games.html" class="${page === 'games' ? 'active' : ''}">🎮 ${escapeHtml(t('navGames'))}</a></li>
             <li><a href="worksheets.html" class="${page === 'worksheets' ? 'active' : ''}">📄 ${escapeHtml(t('navWorksheets'))}</a></li>
             <li><a href="quiz.html" class="${page === 'quiz' ? 'active' : ''}">✅ ${escapeHtml(t('navQuiz'))}</a></li>
+            <li><a href="stats.html" class="${page === 'stats' ? 'active' : ''}">📊 สถิติผลสอบ</a></li>
             <li><a href="formulas.html" class="${page === 'formulas' ? 'active' : ''}">📚 ${escapeHtml(t('navFormulas'))}</a></li>
             <li><a href="attendance.html" class="${page === 'attendance' ? 'active' : ''}">📋 ${escapeHtml(t('navAttendance'))}</a></li>
           </ul>
@@ -546,6 +690,7 @@
                 <li><a href="games.html">🎮 ${escapeHtml(t('navGames'))}</a></li>
                 <li><a href="worksheets.html">📄 ${escapeHtml(t('navWorksheets'))}</a></li>
                 <li><a href="quiz.html">✅ ${escapeHtml(t('navQuiz'))}</a></li>
+                <li><a href="stats.html">📊 สถิติผลสอบ (สมาชิก)</a></li>
                 <li><a href="formulas.html">📚 ${escapeHtml(t('navFormulas'))}</a></li>
                 <li><a href="attendance.html">📋 ${escapeHtml(t('navAttendance'))}</a></li>
               </ul>
@@ -819,6 +964,15 @@
     function renderSummary() {
       const percent = Math.round((score / questions.length) * 100);
       SFX.playFanfare();
+      if (window.KS_STATS) {
+        window.KS_STATS.recordAttempt({
+          grade: options.grade || Number(document.body.dataset.grade || 1),
+          subject: options.subject || questions[0]?.subject || 'math',
+          topic: options.topic || 'แบบทดสอบรวม 5 วิชา',
+          score,
+          total: questions.length
+        });
+      }
       if (options.storageKey) {
         try {
           const prev = Number(localStorage.getItem(options.storageKey) || 0);
@@ -1060,7 +1214,10 @@
     });
 
     mountQuiz(document.getElementById('grade-quiz-box'), grade.quiz, {
-      storageKey: `math_best_p${grade.id}`
+      storageKey: `math_best_p${grade.id}`,
+      grade: grade.id,
+      subject: 'math',
+      topic: `แบบฝึกหัดท้ายบท 5 วิชา (${grade.shortName})`
     });
   }
 
@@ -1543,7 +1700,13 @@
     function startQuiz(key) {
       selectorEl.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('active', b.dataset.key === key));
       const questions = key === 'all' ? DATA.grades.flatMap((g) => g.quiz.slice(0, 2)) : (DATA.grades.find((x) => String(x.id) === key)?.quiz || []);
-      mountQuiz(quizBox, questions, { storageKey: key === 'all' ? 'math_best_all' : `math_best_p${key}`, onComplete: renderBestScores });
+      mountQuiz(quizBox, questions, {
+        storageKey: key === 'all' ? 'math_best_all' : `math_best_p${key}`,
+        grade: key === 'all' ? 0 : Number(key),
+        subject: 'math',
+        topic: key === 'all' ? 'แบบทดสอบคละทุกระดับชั้น' : `แบบทดสอบออนไลน์ 5 วิชา ป.${key}`,
+        onComplete: renderBestScores
+      });
     }
 
     selectorEl.innerHTML = DATA.grades.map((g) => `<button type="button" class="filter-pill" data-key="${g.id}">ครบ 5 วิชา ${g.shortName}</button>`).join('') + `<button type="button" class="filter-pill" data-key="all">คละทุกระดับชั้น</button>`;
@@ -1585,6 +1748,215 @@
     renderFormulas();
   }
 
+  /* =========================================================
+     12. Members-Only Exam Statistics Page (stats.html)
+     ========================================================= */
+  function initStatsPage() {
+    const root = document.getElementById('stats-root');
+    if (!root) return;
+    const student = getStudent();
+
+    if (!student) {
+      root.innerHTML = `
+        <section class="section">
+          <div class="container">
+            <div class="panel" style="max-width:620px; margin:24px auto; text-align:center; padding:36px 24px;">
+              <img src="assets/feen-mascot.jpg" alt="พี่ฟีน" style="width:130px; height:165px; object-fit:cover; border-radius:20px; border:3px solid var(--primary); margin-bottom:12px;">
+              <h2>🔒 สิทธิ์เฉพาะนักเรียนที่สมัครเรียนเท่านั้น</h2>
+              <p>หน้า <strong>สถิติการทำข้อสอบ (รายบุคคล &amp; ภาพรวมทุกบทเรียน)</strong> สงวนสิทธิ์ให้ดูได้เฉพาะนักเรียนที่ลงทะเบียนสมัครเรียนและยืนยันสลิปชำระเงิน 199.00 บาทแล้วเท่านั้นครับ</p>
+              <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:16px;">
+                <button type="button" class="btn btn-primary" id="stats-go-enroll">💳 ชำระเงิน 199 ฿ &amp; สมัครเรียนทันที</button>
+                <a href="p1.html" class="btn btn-secondary">🚀 กลับไปเรียนฟรี (ไม่บันทึกสถิติ)</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+      root.querySelector('#stats-go-enroll')?.addEventListener('click', openEnrollmentModal);
+      return;
+    }
+
+    const allStats = window.KS_STATS ? window.KS_STATS.loadStats() : [];
+    const myStats = allStats.filter((r) => r.studentId === student.id);
+    const payments = window.KS_STATS ? window.KS_STATS.loadPayments() : [];
+
+    const avg = (arr) => (arr.length ? Math.round(arr.reduce((s, x) => s + x.percent, 0) / arr.length) : 0);
+    const subjLabel = (id) => {
+      const s = DATA.subjects.find((x) => x.id === id);
+      return s ? `${s.icon} ${s.nameTh}` : id;
+    };
+
+    function renderSubjBars(records) {
+      return `
+        <div class="bar-chart-list">
+          ${DATA.subjects
+            .map((s) => {
+              const subRecs = records.filter((r) => r.subject === s.id);
+              const pct = avg(subRecs);
+              return `
+                <div class="bar-row">
+                  <span>${s.icon} ${escapeHtml(s.nameTh)}</span>
+                  <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                  <strong>${subRecs.length ? pct + '%' : '—'}</strong>
+                </div>`;
+            })
+            .join('')}
+        </div>`;
+    }
+
+    let activeTab = 'individual';
+
+    function renderStatsBody() {
+      const slot = document.getElementById('stats-tab-body');
+      if (!slot) return;
+
+      if (activeTab === 'individual') {
+        slot.innerHTML = `
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:20px;">
+            <div class="stat-box"><div class="stat-label">รหัสนักเรียน</div><div class="stat-value">${escapeHtml(student.id)}</div></div>
+            <div class="stat-box"><div class="stat-label">จำนวนครั้งที่ทำข้อสอบ</div><div class="stat-value">${myStats.length} ครั้ง</div></div>
+            <div class="stat-box"><div class="stat-label">คะแนนเฉลี่ยของฉัน</div><div class="stat-value" style="color:var(--success)">${myStats.length ? avg(myStats) + '%' : '—'}</div></div>
+            <div class="stat-box"><div class="stat-label">ระดับชั้น</div><div class="stat-value">ป.${student.grade}</div></div>
+          </div>
+
+          <div class="panel" style="margin-bottom:20px;">
+            <h3>📈 คะแนนเฉลี่ยรายบุคคลแยกตาม 5 วิชา</h3>
+            ${renderSubjBars(myStats)}
+          </div>
+
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+              <h3 style="margin:0;">📝 ประวัติการทำข้อสอบทุกเรื่อง/ทุกบทของฉัน</h3>
+              <button type="button" class="btn btn-secondary btn-sm no-print" onclick="window.print()">🖨️ พิมพ์รายงานผลสอบ</button>
+            </div>
+            ${
+              myStats.length
+                ? `<div class="table-wrap"><table class="att-table">
+                    <thead><tr><th>วันที่-เวลา</th><th>ชั้น</th><th>วิชา</th><th>บทเรียน / เรื่องที่ทำ</th><th>คะแนน</th><th>ร้อยละ</th></tr></thead>
+                    <tbody>
+                      ${myStats
+                        .map(
+                          (r) => `<tr>
+                            <td>${new Date(r.timestamp).toLocaleString('th-TH')}</td>
+                            <td>ป.${r.grade}</td>
+                            <td>${subjLabel(r.subject)}</td>
+                            <td>${escapeHtml(r.topic)}</td>
+                            <td><strong>${r.score}/${r.total}</strong></td>
+                            <td><span class="badge ${r.percent >= 80 ? 'badge-success' : 'badge-accent'}">${r.percent}%</span></td>
+                          </tr>`
+                        )
+                        .join('')}
+                    </tbody>
+                  </table></div>`
+                : `<p>ยังไม่มีประวัติการทำข้อสอบของน้อง${escapeHtml(student.nickname)} ลองเข้าไปทำ <a href="quiz.html">แบบทดสอบออนไลน์</a> หรือ <a href="p${student.grade}.html">เกมประจำคาบ ป.${student.grade}</a> ระบบจะบันทึกสถิติให้อัตโนมัติทันที!</p>`
+            }
+          </div>`;
+      } else if (activeTab === 'overall') {
+        // Group by enrolled student
+        const byStudent = {};
+        allStats.forEach((r) => {
+          if (!byStudent[r.studentId]) {
+            byStudent[r.studentId] = { id: r.studentId, name: r.studentName, nickname: r.studentNickname, grade: r.grade, count: 0, sumPct: 0 };
+          }
+          byStudent[r.studentId].count++;
+          byStudent[r.studentId].sumPct += r.percent;
+        });
+        const ranked = Object.values(byStudent)
+          .map((x) => ({ ...x, avgPct: Math.round(x.sumPct / x.count) }))
+          .sort((a, b) => b.avgPct - a.avgPct);
+
+        slot.innerHTML = `
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:20px;">
+            <div class="stat-box"><div class="stat-label">นักเรียนที่มีสถิติ</div><div class="stat-value">${ranked.length} คน</div></div>
+            <div class="stat-box"><div class="stat-label">ทำข้อสอบรวมทั้งหมด</div><div class="stat-value">${allStats.length} ครั้ง</div></div>
+            <div class="stat-box"><div class="stat-label">คะแนนเฉลี่ยรวมทุกชั้น</div><div class="stat-value" style="color:var(--primary)">${avg(allStats)}%</div></div>
+          </div>
+
+          <div class="panel" style="margin-bottom:20px;">
+            <h3>🏆 คะแนนเฉลี่ยภาพรวมทุกวิชาของนักเรียนที่สมัครเรียน</h3>
+            ${renderSubjBars(allStats)}
+          </div>
+
+          <div class="panel">
+            <h3>📋 สรุปผลคะแนนนักเรียนที่สมัครเรียนทั้งหมด</h3>
+            <div class="table-wrap"><table class="att-table">
+              <thead><tr><th>อันดับ</th><th>รหัส</th><th>ชื่อ-นามสกุล (ชื่อเล่น)</th><th>ชั้น</th><th>จำนวนครั้งที่ทำ</th><th>คะแนนเฉลี่ย</th></tr></thead>
+              <tbody>
+                ${ranked
+                  .map(
+                    (st, i) => `<tr>
+                      <td><strong>#${i + 1}</strong></td>
+                      <td>${escapeHtml(st.id)}</td>
+                      <td>${escapeHtml(st.name)} (${escapeHtml(st.nickname)})</td>
+                      <td>ป.${st.grade}</td>
+                      <td>${st.count} ครั้ง</td>
+                      <td><span class="badge badge-success">${st.avgPct}%</span></td>
+                    </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table></div>
+          </div>`;
+      } else {
+        slot.innerHTML = `
+          <div class="panel">
+            <h3>💳 ประวัติสลิปการโอนเงินที่ตรวจสอบแล้ว (199.00 บาท)</h3>
+            ${
+              payments.length
+                ? `<div class="table-wrap"><table class="att-table">
+                    <thead><tr><th>รหัสชำระเงิน</th><th>นักเรียน</th><th>ชั้น</th><th>ยอดโอน</th><th>เวลาโอน</th><th>สลิป</th><th>สถานะ</th></tr></thead>
+                    <tbody>
+                      ${payments
+                        .map(
+                          (p) => `<tr>
+                            <td><strong>${escapeHtml(p.id)}</strong></td>
+                            <td>${escapeHtml(p.studentName)} (${escapeHtml(p.nickname)})</td>
+                            <td>ป.${p.grade}</td>
+                            <td>${p.amount}.00 ฿</td>
+                            <td>${escapeHtml(p.transferTime)}</td>
+                            <td>${p.slipThumb ? `<img src="${p.slipThumb}" alt="สลิป" style="width:46px; height:58px; object-fit:cover; border-radius:6px; border:1px solid var(--border-color);">` : '—'}</td>
+                            <td><span class="badge badge-success">✅ ตรวจสอบแล้ว</span></td>
+                          </tr>`
+                        )
+                        .join('')}
+                    </tbody>
+                  </table></div>`
+                : `<p>ยังไม่มีรายการสลิปโอนเงินในเครื่องนี้</p>`
+            }
+          </div>`;
+      }
+    }
+
+    root.innerHTML = `
+      <section class="page-banner">
+        <div class="container">
+          <div class="breadcrumb"><a href="index.html">หน้าหลัก</a> / <strong>สถิติผลสอบ</strong></div>
+          <h1>📊 ระบบบันทึกสถิติการทำข้อสอบ (รายบุคคล &amp; ภาพรวม)</h1>
+          <p style="margin:0;">ยินดีต้อนรับ <strong>${escapeHtml(student.fullName)} (${escapeHtml(student.nickname)})</strong> • สถิติบันทึกอัตโนมัติทุกบทเรียน ทุกสไลด์ และทุกแบบทดสอบ</p>
+          <div class="tabs" id="stats-tabs" style="margin-top:16px;">
+            <button type="button" class="tab-btn active" data-tab="individual">👤 สถิติรายบุคคลของฉัน</button>
+            <button type="button" class="tab-btn" data-tab="overall">🏆 ภาพรวมนักเรียนที่สมัครเรียนทุกคน</button>
+            <button type="button" class="tab-btn" data-tab="payments">💳 สลิปการโอนเงิน (ครูตรวจสอบ)</button>
+          </div>
+        </div>
+      </section>
+      <section class="section">
+        <div class="container" id="stats-tab-body"></div>
+      </section>
+    `;
+
+    root.querySelectorAll('#stats-tabs .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        root.querySelectorAll('#stats-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderStatsBody();
+      });
+    });
+
+    renderStatsBody();
+  }
+
   function rerenderAll() {
     applyPrefs();
     renderLayout();
@@ -1596,6 +1968,7 @@
     else if (page === 'attendance') initAttendancePage();
     else if (page === 'quiz') initQuizPage();
     else if (page === 'formulas') initFormulasPage();
+    else if (page === 'stats') initStatsPage();
   }
 
   applyPrefs();

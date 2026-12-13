@@ -1770,6 +1770,79 @@ input, select, textarea { font-family: var(--font-body); font-size: 0.96rem; col
   .slide-photo-frame img { height: 180px; }
 }
 
+/* =========================================================
+   Payment QR Box & Exam Stats Charts
+   ========================================================= */
+.payment-box {
+  background: var(--bg-page);
+  border: 2px dashed var(--primary);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.payment-grid {
+  display: grid;
+  grid-template-columns: 165px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.payment-qr-frame {
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 14px;
+  border: 2px solid var(--border-color);
+  text-align: center;
+}
+
+.payment-qr-frame img {
+  width: 140px;
+  height: 140px;
+  display: block;
+  margin: 0 auto;
+}
+
+.slip-preview-img {
+  max-width: 120px;
+  max-height: 140px;
+  border-radius: 10px;
+  border: 2px solid var(--success);
+  object-fit: cover;
+  margin-top: 8px;
+}
+
+.bar-chart-list {
+  display: grid;
+  gap: 12px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.bar-track {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+}
+
+@media (max-width: 640px) {
+  .payment-grid { grid-template-columns: 1fr; text-align: center; }
+  .bar-row { grid-template-columns: 110px 1fr 48px; }
+}
+
 @media print {
   .utility-bar, .site-header, .site-footer, .grade-switcher, .btn, .modal-backdrop, .slide-modal-backdrop, .no-print, .feen-chat-fab, .feen-chat-fab-wrap, .feen-chat-restore, .feen-chat-window { display: none !important; }
   .unit-body { display: block !important; }

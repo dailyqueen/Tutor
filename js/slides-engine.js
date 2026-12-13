@@ -275,6 +275,15 @@
           const chosen = Number(btn.dataset.idx);
           const ok = chosen === gradeSubjQuiz.answer;
           if (ok) sfx().playCorrect(); else sfx().playWrong();
+          if (window.KS_STATS) {
+            window.KS_STATS.recordAttempt({
+              grade: grade.id,
+              subject: subjId,
+              topic: `สไลด์คาบที่ ${unit.unit}: ${unit.title}`,
+              score: ok ? 1 : 0,
+              total: 1
+            });
+          }
           modal.querySelectorAll('.slide-q-opt').forEach((b, i) => {
             b.disabled = true;
             if (i === gradeSubjQuiz.answer) b.classList.add('correct');
