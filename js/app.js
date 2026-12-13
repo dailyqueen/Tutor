@@ -392,6 +392,9 @@
               <button type="button" class="util-btn ${SFX.isEnabled() ? 'active' : ''}" id="quick-sound-btn" title="เปิด/ปิดเสียงประกอบการสอนและเอฟเฟค">
                 ${SFX.isEnabled() ? '🔊 เสียง: เปิด' : '🔇 ปิดเสียง'}
               </button>
+              <button type="button" class="util-btn ${window.KS_CHATBOT && window.KS_CHATBOT.isHidden() ? '' : 'active'}" id="quick-chat-toggle-btn" title="ซ่อน/แสดงแชทบอทพี่ฟีนตอนเรียน">
+                ${window.KS_CHATBOT && window.KS_CHATBOT.isHidden() ? '💬 แชทบอท: ซ่อน' : '💬 แชทบอท: แสดง'}
+              </button>
               <span class="utility-divider"></span>
               <button type="button" class="util-btn ${prefs.fontScale === 0.9 ? 'active' : ''}" data-font="0.9">A-</button>
               <button type="button" class="util-btn ${prefs.fontScale === 1 ? 'active' : ''}" data-font="1">A</button>
@@ -457,6 +460,9 @@
         SFX.setEnabled(next);
         if (next) SFX.playSparkle();
         renderLayout();
+      });
+      document.getElementById('quick-chat-toggle-btn')?.addEventListener('click', () => {
+        if (window.KS_CHATBOT) window.KS_CHATBOT.toggle();
       });
       headerEl.querySelectorAll('[data-font]').forEach((b) =>
         b.addEventListener('click', () => { savePrefs({ fontScale: Number(b.dataset.font) }); renderLayout(); })

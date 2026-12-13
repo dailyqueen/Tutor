@@ -186,18 +186,48 @@
       : 'ขออภัยจ้า พี่ฟีนทำงานแบบออฟไลน์และตอบได้<strong>เฉพาะข้อมูลและบทเรียนภายในเว็บไซต์ บ้านคิดส์เก่ง Tutor By Feen เท่านั้น</strong> (ป.1–ป.6 ครบ 5 วิชา, สูตร, ใบงาน, เกม, การสมัครเรียน และระบบเช็คชื่อออฟไลน์) ลองพิมพ์ชื่อบทเรียน เช่น “เศษส่วน”, “ระบบสุริยะ”, “ป.6” หรือกดปุ่มคำถามด้านล่างได้เลยนะ 😊';
   }
 
+  const CHAT_HIDE_KEY = 'ks_chatbot_hidden_v1';
+
+  function isChatHidden() {
+    try { return localStorage.getItem(CHAT_HIDE_KEY) === 'true'; } catch (e) { return false; }
+  }
+
+  function setChatHidden(hidden) {
+    try { localStorage.setItem(CHAT_HIDE_KEY, hidden ? 'true' : 'false'); } catch (e) {}
+    document.body.classList.toggle('feen-chat-hidden', hidden);
+    const topBtn = document.getElementById('quick-chat-toggle-btn');
+    if (topBtn) {
+      topBtn.classList.toggle('active', !hidden);
+      topBtn.textContent = hidden ? '💬 แชทบอท: ซ่อน' : '💬 แชทบอท: แสดง';
+    }
+  }
+
+  window.KS_CHATBOT = {
+    isHidden: isChatHidden,
+    setHidden: setChatHidden,
+    toggle: () => setChatHidden(!isChatHidden())
+  };
+
   /* =========================================================
-     Mount Floating Chatbot UI at Bottom-Right
+     Mount Floating Chatbot UI at Bottom-Right (Always On, Hideable During Study)
      ========================================================= */
   function mountChatbot() {
     if (document.getElementById('feen-chat-fab')) return;
 
-    const fab = document.createElement('button');
-    fab.type = 'button';
-    fab.id = 'feen-chat-fab';
-    fab.className = 'feen-chat-fab no-print';
-    fab.setAttribute('aria-label', 'เปิดแชทบอทถาม-ตอบ พี่ฟีน');
-    fab.innerHTML = `<img src="assets/feen-avatar.jpg" alt="Feen"><span>ถามพี่ฟีน 💬</span>`;
+    const wrap = document.createElement('div');
+    wrap.className = 'feen-chat-fab-wrap no-print';
+    wrap.innerHTML = `
+      <button type="button" id="feen-chat-hide-btn" class="feen-chat-hide-btn" title="ซ่อนแชทบอทตอนเรียน">✕</button>
+      <button type="button" id="feen-chat-fab" class="feen-chat-fab" aria-label="เปิดแชทบอทถาม-ตอบ พี่ฟีน">
+        <img src="assets/feen-avatar.jpg" alt="Feen"><span>ถามพี่ฟีน 💬</span>
+      </button>
+    `;
+
+    const restoreBtn = document.createElement('button');
+    restoreBtn.type = 'button';
+    restoreBtn.id = 'feen-chat-restore';
+    restoreBtn.className = 'feen-chat-restore no-print';
+    restoreBtn.textContent = '💬 แสดงพี่ฟีน';
 
     const win = document.createElement('section');
     win.id = 'feen-chat-window';
@@ -213,19 +243,22 @@
             <small>ตอบเฉพาะเนื้อหาในเว็บ บ้านคิดส์เก่ง By Feen</small>
           </div>
         </div>
-        <button type="button" class="feen-chat-close" id="feen-chat-close" aria-label="ปิดแชท">✕</button>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="feen-chat-close" id="feen-chat-hide-in" title="ซ่อนแชทบอทตอนเรียน">👁️</button>
+          <button type="button" class="feen-chat-close" id="feen-chat-close" aria-label="พับหน้าต่างแชท">✕</button>
+        </div>
       </div>
       <div class="feen-chat-messages" id="feen-chat-messages">
         <div class="chat-msg bot">
-          สวัสดีจ้า! พี่ฟีนแชทบอทออฟไลน์พร้อมตอบคำถามเกี่ยวกับบทเรียน ป.1–ป.6 ครบ 5 วิชา สูตร เกม ใบงาน และการสมัครเรียนในเว็บนี้จ้า 💜✨
+          สวัสดีจ้า! พี่ฟีนแชทบอทออฟไลน์พร้อมตอบคำถามเกี่ยวกับบทเรียน ป.1–ป.6 ครบ 5 วิชา สูตร เกม ใบงาน และระบบเช็คชื่อในเว็บนี้จ้า 💜✨ (กดปุ่ม ✕ ข้างปุ่มแชทเพื่อซ่อนตอนเรียนได้นะ)
         </div>
       </div>
       <div class="feen-chat-chips" id="feen-chat-chips">
-        <button type="button" class="chat-chip">สมัครเรียนยังไง?</button>
         <button type="button" class="chat-chip">มีวิชาอะไรบ้าง?</button>
         <button type="button" class="chat-chip">สูตรวงกลม</button>
         <button type="button" class="chat-chip">เนื้อหา ป.6</button>
         <button type="button" class="chat-chip">เล่นเกมตรงไหน?</button>
+        <button type="button" class="chat-chip">ใบงานพิมพ์ได้</button>
         <button type="button" class="chat-chip">เช็คชื่อออฟไลน์</button>
       </div>
       <form class="feen-chat-form" id="feen-chat-form">
@@ -234,9 +267,13 @@
       </form>
     `;
 
-    document.body.appendChild(fab);
+    document.body.appendChild(wrap);
+    document.body.appendChild(restoreBtn);
     document.body.appendChild(win);
 
+    setChatHidden(isChatHidden());
+
+    const fab = document.getElementById('feen-chat-fab');
     const msgBox = document.getElementById('feen-chat-messages');
     const form = document.getElementById('feen-chat-form');
     const input = document.getElementById('feen-chat-input');
@@ -254,12 +291,31 @@
       if (!clean) return;
       pushMessage(escapeHtml(clean), 'user');
       const reply = answerQuestion(clean);
-      setTimeout(() => pushMessage(reply, 'bot'), 180);
+      setTimeout(() => {
+        if (window.KS_AUDIO) window.KS_AUDIO.playSparkle();
+        pushMessage(reply, 'bot');
+      }, 180);
     }
 
     fab.addEventListener('click', () => {
       win.classList.toggle('open');
+      if (window.KS_AUDIO) window.KS_AUDIO.playPageTurn();
       if (win.classList.contains('open')) input.focus();
+    });
+
+    document.getElementById('feen-chat-hide-btn').addEventListener('click', () => {
+      win.classList.remove('open');
+      setChatHidden(true);
+    });
+
+    document.getElementById('feen-chat-hide-in').addEventListener('click', () => {
+      win.classList.remove('open');
+      setChatHidden(true);
+    });
+
+    restoreBtn.addEventListener('click', () => {
+      setChatHidden(false);
+      if (window.KS_AUDIO) window.KS_AUDIO.playSparkle();
     });
 
     document.getElementById('feen-chat-close').addEventListener('click', () => {
@@ -277,5 +333,9 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', mountChatbot);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountChatbot);
+  } else {
+    mountChatbot();
+  }
 })();

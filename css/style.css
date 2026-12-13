@@ -906,11 +906,17 @@ input, select, textarea { font-family: var(--font-body); font-size: 0.96rem; col
 /* =========================================================
    Offline Feen Chatbot Widget (Bottom-Right)
    ========================================================= */
-.feen-chat-fab {
+.feen-chat-fab-wrap {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  right: 18px;
+  bottom: 18px;
   z-index: 950;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.feen-chat-fab {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -930,6 +936,62 @@ input, select, textarea { font-family: var(--font-body); font-size: 0.96rem; col
 .feen-chat-fab:hover {
   transform: translateY(-3px) scale(1.03);
   box-shadow: 0 12px 28px rgba(109, 40, 217, 0.45);
+}
+
+.feen-chat-hide-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.feen-chat-hide-btn:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.feen-chat-restore {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 950;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--primary);
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  opacity: 0.85;
+  display: none;
+}
+
+.feen-chat-restore:hover {
+  opacity: 1;
+  border-color: var(--primary);
+}
+
+.feen-chat-hidden .feen-chat-fab-wrap,
+.feen-chat-hidden .feen-chat-window {
+  display: none !important;
+}
+
+.feen-chat-hidden .feen-chat-restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .feen-chat-fab img {
