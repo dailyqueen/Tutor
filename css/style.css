@@ -143,51 +143,156 @@
 }
 
 /* =========================================================
-   4 Website Templates
+   4 Distinct Kid-Favorite Website Templates
+   1) playful = 🍬 ลูกกวาดพาสเทล (Candy Pastel)
+   2) vibrant = 🚀 ตะลุยอวกาศ (Space Explorer)
+   3) modern  = 🎮 พิกเซลเกม (Pixel Arcade)
+   4) classic = 🦖 ป่าผจญภัย (Jungle Adventure)
    ========================================================= */
-[data-template="playful"] {
-  --radius-sm: 14px;
-  --radius-md: 22px;
-  --radius-lg: 30px;
-  --card-border-width: 2px;
-}
-[data-template="playful"] body {
-  background-image: radial-gradient(var(--border-color) 1.5px, transparent 1.5px);
-  background-size: 24px 24px;
-}
 
-[data-template="vibrant"] {
+/* 1. Candy Pastel */
+[data-template="playful"] {
   --radius-sm: 16px;
   --radius-md: 24px;
   --radius-lg: 32px;
   --card-border-width: 2.5px;
 }
-[data-template="vibrant"] .grade-card,
-[data-template="vibrant"] .subject-card {
-  background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-subtle) 100%);
+[data-template="playful"] body {
+  background-image:
+    radial-gradient(rgba(236, 72, 153, 0.16) 2.2px, transparent 2.2px),
+    radial-gradient(rgba(139, 92, 246, 0.14) 2.2px, transparent 2.2px);
+  background-size: 32px 32px;
+  background-position: 0 0, 16px 16px;
 }
-[data-template="vibrant"] .panel {
-  border-color: var(--primary);
-}
-
-[data-template="modern"] {
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --card-border-width: 1px;
+[data-template="playful"] .grade-card,
+[data-template="playful"] .subject-card {
+  box-shadow: 0 10px 24px rgba(236, 72, 153, 0.12);
 }
 
-[data-template="classic"] {
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+/* 2. Space Explorer (Cosmic Starfield + Neon Glow) */
+[data-template="vibrant"] {
+  --bg-page: #090d24;
+  --bg-surface: #131a3d;
+  --bg-subtle: #1d2759;
+  --text-primary: #f8fafc;
+  --text-secondary: #c7d2fe;
+  --text-muted: #93c5fd;
+  --border-color: #38bdf8;
+  --primary-soft: rgba(56, 189, 248, 0.22);
+  --accent-soft: rgba(250, 204, 21, 0.22);
+  --hero-grad: radial-gradient(circle at 20% 20%, #312e81 0%, #0f172a 55%, #060919 100%);
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
   --card-border-width: 2px;
+}
+[data-template="vibrant"] body {
+  background-image:
+    radial-gradient(#ffffff 1.2px, transparent 1.2px),
+    radial-gradient(#38bdf8 1.5px, transparent 1.5px),
+    radial-gradient(#f472b6 1.2px, transparent 1.2px);
+  background-size: 90px 90px, 140px 140px, 190px 190px;
+  background-position: 0 0, 40px 60px, 80px 20px;
+}
+[data-template="vibrant"] .panel,
+[data-template="vibrant"] .grade-card,
+[data-template="vibrant"] .subject-card,
+[data-template="vibrant"] .mascot-stage,
+[data-template="vibrant"] .quiz-card {
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.22), inset 0 0 18px rgba(139, 92, 246, 0.14);
+}
+[data-template="vibrant"] .site-header {
+  background: rgba(11, 16, 42, 0.95);
+  border-bottom-color: #38bdf8;
+}
+[data-template="vibrant"] .btn-primary {
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  box-shadow: 0 5px 0 #1d4ed8, 0 0 18px rgba(56, 189, 248, 0.45);
+}
+
+/* 3. Pixel Arcade (Chunky 8-Bit Game Blocks) */
+[data-template="modern"] {
+  --bg-page: #fffbeb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #fef3c7;
+  --border-color: #1e1b4b;
+  --hero-grad: linear-gradient(180deg, #fef08a 0%, #fde68a 45%, #fffbeb 100%);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --card-border-width: 3px;
+}
+[data-template="modern"][data-theme="dark"] {
+  --bg-page: #18181b;
+  --bg-surface: #27272a;
+  --bg-subtle: #3f3f46;
+  --border-color: #facc15;
+  --hero-grad: linear-gradient(180deg, #27272a 0%, #18181b 100%);
+}
+[data-template="modern"] body {
+  background-image:
+    linear-gradient(to right, rgba(30, 27, 75, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 27, 75, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+[data-template="modern"] .panel,
+[data-template="modern"] .grade-card,
+[data-template="modern"] .subject-card,
+[data-template="modern"] .mascot-stage,
+[data-template="modern"] .quiz-card,
+[data-template="modern"] .stat-box,
+[data-template="modern"] .btn {
+  border-radius: 6px !important;
+  border-width: 3px;
+  box-shadow: 6px 6px 0 var(--border-color) !important;
+}
+[data-template="modern"] .btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0 var(--border-color) !important;
+}
+
+/* 4. Jungle Adventure (Nature Explorer Theme) */
+[data-template="classic"] {
+  --bg-page: #ecfdf5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #d1fae5;
+  --text-primary: #143622;
+  --text-secondary: #2d5a3f;
+  --border-color: #16a34a;
+  --primary: #15803d;
+  --primary-dark: #166534;
+  --primary-soft: #dcfce7;
+  --secondary: #d97706;
+  --hero-grad: linear-gradient(135deg, #dcfce7 0%, #fef9c3 55%, #d1fae5 100%);
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --card-border-width: 2.5px;
+}
+[data-template="classic"][data-theme="dark"] {
+  --bg-page: #0b2217;
+  --bg-surface: #133324;
+  --bg-subtle: #1b4632;
+  --text-primary: #ecfdf5;
+  --text-secondary: #bbf7d0;
+  --border-color: #4ade80;
+  --hero-grad: linear-gradient(135deg, #14532d 0%, #0b2217 100%);
+}
+[data-template="classic"] body {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(22, 163, 74, 0.04) 0px,
+    rgba(22, 163, 74, 0.04) 12px,
+    transparent 12px,
+    transparent 24px
+  );
 }
 [data-template="classic"] .panel,
 [data-template="classic"] .grade-card,
 [data-template="classic"] .subject-card,
-[data-template="classic"] .quiz-card {
-  box-shadow: 5px 5px 0 var(--border-color);
+[data-template="classic"] .mascot-stage {
+  border-bottom-width: 5px;
+  box-shadow: 0 8px 18px rgba(21, 128, 61, 0.14);
 }
 
 /* =========================================================

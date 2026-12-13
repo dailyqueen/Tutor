@@ -214,8 +214,11 @@
           </div>
 
           <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; margin-top:16px;">
-            <button type="button" class="btn btn-secondary btn-sm" id="fill-demo-btn">✨ ${escapeHtml(t('enrollDemo'))}</button>
-            <button type="submit" class="btn btn-primary">${escapeHtml(t('enrollSubmit'))}</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="fill-demo-btn">✨ ${escapeHtml(t('enrollDemo'))}</button>
+              <button type="button" class="btn btn-cartoon-game btn-sm" id="guest-enter-btn">🚀 เข้าเรียนเลยโดยไม่ต้องลงชื่อ</button>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">${escapeHtml(t('enrollSubmit'))}</button>
           </div>
         </form>
       </div>
@@ -244,6 +247,14 @@
       form.nickname.value = 'น้องมะลิ';
       form.grade.value = '4';
       form.phone.value = '089-123-4567';
+    });
+
+    modal.querySelector('#guest-enter-btn')?.addEventListener('click', () => {
+      const form = modal.querySelector('#ks-enroll-form');
+      const g = form?.grade?.value || '1';
+      modal.classList.remove('open');
+      SFX.playSchoolBell();
+      window.location.href = `p${g}.html`;
     });
 
     modal.querySelector('#ks-enroll-form').addEventListener('submit', (e) => {
@@ -413,8 +424,9 @@
               <button type="button" class="util-btn ${prefs.template === 'classic' ? 'active' : ''}" data-tpl="classic">${escapeHtml(t('tplClassic'))}</button>
             </div>
             <div class="utility-group">
+              <a href="p1.html" class="util-btn" style="background:var(--success-soft); color:var(--success); border-color:var(--success);">🚀 เข้าเรียนเลย (ไม่ลงชื่อ)</a>
               <button type="button" class="util-btn active" id="open-enroll-btn">
-                ${student ? `🎓 ${escapeHtml(student.nickname)} (ป.${student.grade})` : `📝 ${escapeHtml(t('btnRegister'))}`}
+                ${student ? `🎓 ${escapeHtml(student.nickname)} (ป.${student.grade})` : `📝 ${escapeHtml(t('btnRegister'))} (ไม่บังคับ)`}
               </button>
             </div>
           </div>
