@@ -33,6 +33,13 @@
         'You can now <strong>access all lessons, games, worksheets, and quizzes immediately without registering</strong>! The optional <strong>“📝 Enroll Now”</strong> button is only for creating a Student ID card or syncing with offline attendance. 💜'
     },
     {
+      keywords: ['สไลด์', 'slide', 'slides', 'นำเสนอ', 'กระดาน'],
+      answerTh:
+        'ทุกคาบเรียน ป.1–ป.6 ทั้ง 5 วิชามี <strong>สไลด์ประกอบการสอน 5 สไลด์</strong> เลยจ้า! กดปุ่ม <strong>“📽️ เปิดสไลด์สอนคาบนี้”</strong> ในแต่ละหน่วย สามารถสลับได้ทั้ง <strong>🏫 สไลด์เสมือนจริง</strong> และ <strong>🎨 สไลด์การ์ตูนสนุก</strong> พร้อมปุ่มเสียงครูฟีนอ่านสไลด์และโหมดเต็มจอด้วยนะ!',
+      answerEn:
+        'Every single lesson unit (G.1–G.6, all 5 subjects) includes an interactive <strong>5-slide teaching deck</strong>! Click <strong>“📽️ Open Lesson Slides”</strong> in any unit to switch between Realistic Classroom and Fun Cartoon slides with voice narration and fullscreen mode!'
+    },
+    {
       keywords: ['เกม', 'เล่นเกม', 'คิดเลขไว', 'จับคู่', 'game', 'games', 'play'],
       answerTh:
         'ในเว็บมีเกมให้เล่นทั้ง 2 แบบเลยจ้า:<br>1) <strong>ลานเกม 5 วิชา</strong> (คิดเลขไว 30 วิ, จับคู่คำศัพท์อังกฤษ-ไทย, วิทย์พิชิตดวงดาว, เซียนภาษาไทย, ตะลุยแดนไทย)<br>2) <strong>เกมประจำคาบเรียนและใบงาน</strong> กดปุ่ม “🎮 เล่นเกมประจำคาบนี้” ได้ในทุกหน่วยเรียน!<br><a href="games.html">→ ไปที่หน้าเกมการเรียนรู้</a>',

@@ -879,8 +879,21 @@
                   </div>
                 </div>
               </div>
+              <div class="unit-slide-preview no-print open-unit-slides" data-idx="${idx}" data-subj="${subjId}">
+                <img src="${(grade.id <= 3 || subjId === 'english' || subjId === 'thai') ? 'assets/feen-mascot.jpg' : (SUBJ_PHOTOS[subjId] || 'assets/classroom-hero.jpg')}" alt="สไลด์ประกอบการสอน">
+                <div style="flex:1;">
+                  <div style="font-family:var(--font-heading); font-weight:700; color:var(--primary);">
+                    📽️ สไลด์ประกอบการสอน คาบที่ ${u.unit} (5 สไลด์โต้ตอบ)
+                  </div>
+                  <div style="font-size:0.84rem; color:var(--text-secondary);">
+                    ${(grade.id <= 3 || subjId === 'english' || subjId === 'thai') ? '🎨 แนะนำโหมดการ์ตูนสนุก (สลับเป็นสไลด์เสมือนจริงได้)' : '🏫 แนะนำโหมดสไลด์ห้องเรียนเสมือนจริง (สลับเป็นการ์ตูนสนุกได้)'} • มีเสียงครูฟีนอ่านสไลด์และคำถามชวนคิด
+                  </div>
+                </div>
+                <span class="badge badge-primary">เปิดสไลด์ →</span>
+              </div>
               <div class="unit-action-bar no-print">
-                <button type="button" class="btn btn-audio btn-sm play-unit-teach" data-idx="${idx}" data-subj="${subjId}">🔊 ฟังคุณครูฟีนสอนคาบนี้</button>
+                <button type="button" class="btn btn-primary btn-sm open-unit-slides" data-idx="${idx}" data-subj="${subjId}">📽️ เปิดสไลด์สอนคาบนี้</button>
+                <button type="button" class="btn btn-audio btn-sm play-unit-teach" data-idx="${idx}" data-subj="${subjId}">🔊 ฟังคุณครูฟีนสอน</button>
                 <button type="button" class="btn btn-secondary btn-sm stop-unit-teach">⏹️ หยุดเสียง</button>
                 <button type="button" class="btn btn-cartoon-game btn-sm play-unit-game" data-title="${escapeHtml(u.title)}" data-subj="${subjId}">🎮 เล่นเกมประจำคาบนี้</button>
                 <a href="worksheets.html" class="btn btn-secondary btn-sm">📄 ทำใบงานประจำคาบ</a>
@@ -894,6 +907,29 @@
         btn.addEventListener('click', () => {
           btn.parentElement.classList.toggle('open');
           SFX.playPageTurn();
+        });
+      });
+
+      unitsContainer.querySelectorAll('.open-unit-slides').forEach((el) => {
+        el.addEventListener('click', () => {
+          const u = units[Number(el.dataset.idx)];
+          const sId = el.dataset.subj;
+          const sObj = DATA.subjects.find((x) => x.id === sId);
+          if (u && window.KS_SLIDES) {
+            window.KS_SLIDES.openLessonSlides({
+              unit: u,
+              grade,
+              subjectObj: sObj,
+              onPlayGame: () => {
+                if (sId === 'math') {
+                  openMiniGameModal(`เกมคิดเลขไว: ${u.title}`, null, true, grade.id);
+                } else {
+                  const subjQs = DATA.grades.flatMap((g) => g.quiz).filter((q) => q.subject === sId);
+                  openMiniGameModal(`เกมทบทวนคาบ: ${u.title}`, subjQs.slice(0, 5), false, grade.id);
+                }
+              }
+            });
+          }
         });
       });
 
