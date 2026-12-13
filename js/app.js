@@ -857,19 +857,30 @@
       <section class="page-banner">
         <div class="container">
           <div class="breadcrumb"><a href="index.html">${escapeHtml(t('navHome'))}</a> / <strong>${escapeHtml(grade.shortName)}</strong></div>
-          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
+          <div class="banner-visual-grid">
             <div>
               <span class="badge" style="background:${grade.softColor}; color:${grade.color}; margin-bottom:6px;">${escapeHtml(grade.code)}</span>
               <h1>${escapeHtml(prefs.lang === 'en' ? grade.titleEn : grade.title)}</h1>
-              <p style="margin:0; max-width:740px;">${escapeHtml(grade.summary)}</p>
+              <p style="margin:0 0 14px; max-width:680px;">${escapeHtml(grade.summary)}</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">${escapeHtml(t('printBtn'))}</button>
+                <a href="worksheets.html" class="btn btn-primary btn-sm">📄 ใบงาน ${escapeHtml(grade.shortName)}</a>
+                <a href="games.html" class="btn btn-cartoon-game btn-sm">🎮 เล่นเกม ${escapeHtml(grade.shortName)}</a>
+              </div>
+              <div class="grade-switcher">
+                ${DATA.grades.map((g) => `<a href="${g.slug}" class="grade-switch-btn ${g.id === grade.id ? 'active' : ''}">${g.shortName}</a>`).join('')}
+              </div>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">${escapeHtml(t('printBtn'))}</button>
-              <a href="worksheets.html" class="btn btn-primary btn-sm">📄 ใบงาน ${escapeHtml(grade.shortName)}</a>
+            <div class="banner-visual-card">
+              <div class="banner-visual-photo">
+                <img src="assets/study-kids.jpg" alt="บรรยากาศการเรียน ${escapeHtml(grade.shortName)}">
+                <span class="classroom-banner-tag">✨ ห้องเรียนสนุก ${escapeHtml(grade.shortName)}</span>
+              </div>
+              <div class="banner-visual-mascot">
+                <img src="assets/feen-mascot.jpg" alt="พี่ฟีน">
+                <span>พี่ฟีนติวสนุก! 💜</span>
+              </div>
             </div>
-          </div>
-          <div class="grade-switcher" style="margin-top:16px;">
-            ${DATA.grades.map((g) => `<a href="${g.slug}" class="grade-switch-btn ${g.id === grade.id ? 'active' : ''}">${g.shortName}</a>`).join('')}
           </div>
         </div>
       </section>
@@ -947,8 +958,15 @@
                 </div>
                 <div>
                   <div class="example-box">
-                    <strong>✨ ตัวอย่างจากพี่ฟีน</strong>
-                    <div>${escapeHtml(u.example)}</div>
+                    <div class="lesson-buddy-box">
+                      <div class="lesson-buddy-avatar">
+                        ${subjId === 'math' ? MASCOTS.bear.html : subjId === 'science' ? MASCOTS.cat.html : MASCOTS.feen.html}
+                      </div>
+                      <div>
+                        <strong>✨ ตัวอย่างเข้าใจง่ายจาก${subjId === 'math' ? 'น้องหมีคณิต 🐻' : subjId === 'science' ? 'น้องเหมียววิทย์ 🐱' : 'พี่ฟีน 💜'}</strong>
+                        <div>${escapeHtml(u.example)}</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1056,12 +1074,24 @@
 
     root.innerHTML = `
       <section class="page-banner">
-        <div class="container" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
-          <div>
-            <h1>🎮 ลานเกมการเรียนรู้ 5 วิชาหลัก By Feen</h1>
-            <p style="margin:0;">เลือกเล่นเกมให้ตรงกับวิชาที่เรียน สะสมดาวและฝึกสมองแบบสนุกสุดๆ!</p>
+        <div class="container">
+          <div class="banner-visual-grid">
+            <div>
+              <span class="badge badge-accent" style="margin-bottom:8px;">🎮 Learning Arcade By Feen</span>
+              <h1>🎮 ลานเกมการเรียนรู้ 5 วิชาหลัก By Feen</h1>
+              <p style="margin:0;">เลือกเล่นเกมให้ตรงกับวิชาที่เรียน มีเสียงจับเวลา เสียงตอบถูก/ผิด และเพลงฉลอง สะสมดาวฝึกสมองแบบสนุกสุดๆ!</p>
+            </div>
+            <div class="banner-visual-card">
+              <div class="banner-visual-photo">
+                <img src="assets/games-banner.jpg" alt="ลานเกมการเรียนรู้สนุกๆ">
+                <span class="classroom-banner-tag">⭐ 5 เกมครบ 5 วิชา</span>
+              </div>
+              <div class="banner-visual-mascot">
+                <img src="assets/feen-mascot.jpg" alt="พี่ฟีน">
+                <span>มาเก็บดาวกัน! 🌟</span>
+              </div>
+            </div>
           </div>
-          <img src="assets/feen-avatar.jpg" alt="Feen" style="width:74px; height:74px; border-radius:50%; border:3px solid var(--primary); object-fit:cover;">
         </div>
       </section>
       <section class="section">
@@ -1253,19 +1283,29 @@
     root.innerHTML = `
       <section class="page-banner">
         <div class="container">
-          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
+          <div class="banner-visual-grid">
             <div>
               <h1>📄 ${escapeHtml(t('navWorksheets'))} ป.1–ป.6 (พร้อมเกมทบทวนทุกใบงาน)</h1>
-              <p style="margin:0;">พิมพ์เป็นใบงาน A4 หรือกดปุ่ม “เล่นเกมทบทวนใบงานนี้” เพื่อทดสอบความเข้าใจทันที!</p>
+              <p style="margin:0 0 14px;">พิมพ์เป็นใบงาน A4 พร้อม QR Code สแกนกลับเข้าเว็บ หรือกดปุ่ม “เล่นเกมทบทวนใบงานนี้” เพื่อทดสอบความเข้าใจทันที!</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="toggle-ans-btn">👁️ แสดงเฉลย</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">${escapeHtml(t('printBtn'))}</button>
+              </div>
+              <div class="filter-pills" id="ws-grade-filter">
+                <button type="button" class="filter-pill active" data-g="all">ทุกระดับชั้น</button>
+                ${[1, 2, 3, 4, 5, 6].map((g) => `<button type="button" class="filter-pill" data-g="${g}">ป.${g}</button>`).join('')}
+              </div>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" id="toggle-ans-btn">👁️ แสดงเฉลย</button>
-              <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">${escapeHtml(t('printBtn'))}</button>
+            <div class="banner-visual-card">
+              <div class="banner-visual-photo">
+                <img src="assets/study-kids.jpg" alt="คลังใบงานพิมพ์ได้">
+                <span class="classroom-banner-tag">🖨️ พิมพ์ A4 พร้อมเฉลย</span>
+              </div>
+              <div class="banner-visual-mascot">
+                <img src="assets/feen-mascot.jpg" alt="พี่ฟีน">
+                <span>ฝึกทำเก่งขึ้นแน่!</span>
+              </div>
             </div>
-          </div>
-          <div class="filter-pills" id="ws-grade-filter" style="margin-top:16px;">
-            <button type="button" class="filter-pill active" data-g="all">ทุกระดับชั้น</button>
-            ${[1, 2, 3, 4, 5, 6].map((g) => `<button type="button" class="filter-pill" data-g="${g}">ป.${g}</button>`).join('')}
           </div>
         </div>
       </section>
