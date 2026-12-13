@@ -103,12 +103,22 @@
      2. Student Enrollment Profile & Access Gate
      ========================================================= */
   function getStudent() {
+    if (window.KS_ADMIN) {
+      const st = window.KS_ADMIN.getActiveStudent();
+      if (!st || st._revoked || st._expired) return null;
+      return st;
+    }
     try {
       const raw = localStorage.getItem(STUDENT_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       return null;
     }
+  }
+
+  function getRawStudentStatus() {
+    if (window.KS_ADMIN) return window.KS_ADMIN.getActiveStudent();
+    return getStudent();
   }
 
   function saveStudent(profile) {
@@ -129,8 +139,10 @@
     }
 
     const student = getStudent();
+    const rawStudent = getRawStudentStatus();
     const selectedAvatar = student && MASCOTS[student.avatar] ? student.avatar : 'feen';
     const selectedSubjects = student ? student.subjects : DATA.subjects.map((s) => s.id);
+    const expText = student?.expiresAt ? new Date(student.expiresAt).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }) : '1 ปี';
 
     modal.innerHTML = `
       <div class="modal-box">
@@ -140,19 +152,32 @@
         </div>
 
         ${
+          rawStudent && rawStudent._revoked
+            ? `<div class="quiz-feedback wrong" style="margin-bottom:14px;"><strong>❌ บัญชี ${escapeHtml(rawStudent.id)} ถูกแอดมินยกเลิกสิทธิ์ (สลิปไม่ถูกต้อง)</strong> กรุณาติดต่อครูฟีนหรือชำระเงินด้วยสลิปจริงใหม่ครับ</div>`
+            : ''
+        }
+
+        ${
           student
             ? `<div class="student-card-banner">
                 <div style="display:flex; align-items:center; gap:12px;">
                   <div>${MASCOTS[selectedAvatar]?.html || MASCOTS.feen.html}</div>
                   <div>
-                    <small style="opacity:0.9;">ID: ${escapeHtml(student.id)}</small>
+                    <small style="opacity:0.9;">ID: ${escapeHtml(student.id)} • สิทธิ์สมาชิกถึง ${escapeHtml(expText)}</small>
                     <h3>${escapeHtml(student.fullName)} (${escapeHtml(student.nickname)})</h3>
-                    <p style="font-size:0.86rem;">ป.${student.grade} • ${escapeHtml(student.phone)}</p>
+                    <p style="font-size:0.86rem;">ป.${student.grade} • ${escapeHtml(student.phone)} • ใช้งานได้ 1 ปีเต็ม</p>
                   </div>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" id="logout-student-btn">${prefs.lang === 'en' ? 'Sign Out' : 'ออกจากระบบ'}</button>
               </div>`
-            : ''
+            : `<div style="background:var(--bg-subtle); border:1.5px solid var(--border-color); border-radius:14px; padding:12px 14px; margin-bottom:14px;">
+                <div style="font-family:var(--font-heading); font-weight:700; font-size:0.88rem; margin-bottom:6px;">🔑 เคยชำระเงินสมัครเรียนแล้ว? ล็อกอินเข้าใช้งาน (สิทธิ์ 1 ปี)</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <input type="text" class="form-control" id="member-login-input" placeholder="กรอกรหัสสมาชิก (FEEN-xxxx) หรือเบอร์ผู้ปกครอง" style="flex:1; min-width:190px; padding:7px 12px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="member-login-btn">เข้าสู่ระบบ</button>
+                </div>
+                <div id="member-login-msg" style="font-size:0.82rem; margin-top:6px; font-weight:600;"></div>
+              </div>`
         }
 
         <form id="ks-enroll-form">
@@ -263,6 +288,31 @@
 
     modal.querySelector('#logout-student-btn')?.addEventListener('click', () => {
       clearStudent();
+      modal.classList.remove('open');
+      rerenderAll();
+    });
+
+    modal.querySelector('#member-login-btn')?.addEventListener('click', () => {
+      const inp = modal.querySelector('#member-login-input')?.value || '';
+      const msg = modal.querySelector('#member-login-msg');
+      const found = window.KS_ADMIN ? window.KS_ADMIN.findMemberForLogin(inp) : null;
+      if (!found) {
+        SFX.playWrong();
+        if (msg) { msg.style.color = 'var(--danger)'; msg.textContent = '❌ ไม่พบรหัสสมาชิกหรือเบอร์โทรนี้ในระบบ'; }
+        return;
+      }
+      if (found.status === 'revoked') {
+        SFX.playWrong();
+        if (msg) { msg.style.color = 'var(--danger)'; msg.textContent = '❌ บัญชีนี้ถูกยกเลิกสิทธิ์โดยแอดมิน (สลิปไม่ถูกต้อง)'; }
+        return;
+      }
+      if (found.expiresAt && new Date(found.expiresAt).getTime() < Date.now()) {
+        SFX.playWrong();
+        if (msg) { msg.style.color = 'var(--danger)'; msg.textContent = '❌ สิทธิ์การใช้งานครบ 1 ปีแล้ว กรุณาต่ออายุสมาชิกใหม่'; }
+        return;
+      }
+      saveStudent(found);
+      SFX.playCorrect();
       modal.classList.remove('open');
       rerenderAll();
     });
@@ -392,8 +442,11 @@
         subjects: subjects.length ? subjects : DATA.subjects.map((s) => s.id),
         paid: true,
         paidAmount: 199,
+        status: 'active',
+        expiresAt: window.KS_ADMIN ? window.KS_ADMIN.oneYearFromNow() : new Date(Date.now() + 365 * 86400000).toISOString(),
         enrolledAt: existing?.enrolledAt || new Date().toISOString()
       };
+      if (window.KS_ADMIN) window.KS_ADMIN.upsertMember(profile);
       saveStudent(profile);
       if (slipDataUrl && window.KS_STATS) {
         window.KS_STATS.savePayment({
@@ -402,10 +455,12 @@
           studentName: profile.fullName,
           nickname: profile.nickname,
           grade: profile.grade,
+          phone: profile.phone,
           amount: 199,
           transferTime: modal.querySelector('#slip-time')?.value || '',
           fingerprint: slipFingerprint,
           slipThumb: slipDataUrl.slice(0, 120000),
+          status: 'approved',
           verifiedAt: new Date().toISOString()
         });
       }
@@ -603,9 +658,9 @@
             </div>
             <div class="utility-group">
               <button type="button" class="util-btn" id="open-qr-btn" title="แสดง QR Code สำหรับสแกนเข้าเว็บ">📱 QR แชร์เว็บ</button>
-              <a href="p1.html" class="util-btn" style="background:var(--success-soft); color:var(--success); border-color:var(--success);">🚀 เข้าเรียนเลย (ไม่ลงชื่อ)</a>
+              <a href="admin.html" class="util-btn" title="ระบบหลังบ้านแอดมิน (รหัส 1234)">🔐 หลังบ้าน</a>
               <button type="button" class="util-btn active" id="open-enroll-btn">
-                ${student ? `🎓 ${escapeHtml(student.nickname)} (ป.${student.grade})` : `📝 ${escapeHtml(t('btnRegister'))} (ไม่บังคับ)`}
+                ${student ? `🎓 ${escapeHtml(student.nickname)} (ป.${student.grade})` : `💳 สมัครเรียน / ล็อกอิน`}
               </button>
             </div>
           </div>
@@ -693,6 +748,7 @@
                 <li><a href="stats.html">📊 สถิติผลสอบ (สมาชิก)</a></li>
                 <li><a href="formulas.html">📚 ${escapeHtml(t('navFormulas'))}</a></li>
                 <li><a href="attendance.html">📋 ${escapeHtml(t('navAttendance'))}</a></li>
+                <li><a href="admin.html">🔐 ระบบหลังบ้าน (Admin)</a></li>
               </ul>
             </div>
             <div>
@@ -1070,24 +1126,47 @@
 
     const unitsContainer = document.getElementById('units-container');
     function renderUnits(subjId) {
-      const units =
+      const baseUnits =
         subjId === 'math'
           ? [...grade.semesters[1], ...grade.semesters[2]]
           : (grade.extraSubjects && grade.extraSubjects[subjId]) || [];
 
       const coverPhoto = SUBJ_PHOTOS[subjId] || 'assets/classroom-hero.jpg';
       const subjObj = DATA.subjects.find((x) => x.id === subjId);
+      const subjName = subjObj ? subjObj.nameTh : 'วิชานี้';
+
+      // Ensure every subject has at least 4 units so guest users get 3 free lessons + locked preview for lesson 4+
+      const units = [...baseUnits];
+      while (units.length < 4) {
+        const nextNum = units.length + 1;
+        units.push({
+          unit: nextNum,
+          title: nextNum === 3
+            ? `ฝึกทักษะและกิจกรรมสนุก ${subjName} (${grade.shortName})`
+            : `ตะลุยโจทย์ข้อสอบและสรุปเข้ม ${subjName} (${grade.shortName})`,
+          hours: 12,
+          strand: subjName,
+          objectives: [
+            `ทบทวนความรู้สำคัญทั้งหมดของวิชา${subjName} ระดับชั้น ${grade.shortName}`,
+            `ฝึกวิเคราะห์และทำโจทย์แนวข้อสอบจริงอย่างมั่นใจ`
+          ],
+          example: `สรุปแนวข้อสอบสำคัญและเทคนิคจำแม่นจากพี่ฟีน สำหรับวิชา${subjName} ${grade.shortName}`
+        });
+      }
+
+      const isPaidMember = Boolean(getStudent());
 
       unitsContainer.innerHTML = units
-        .map(
-          (u, idx) => `
+        .map((u, idx) => {
+          const isLocked = !isPaidMember && idx >= 3; // Free 3 lessons per subject; 4th+ locked preview!
+          return `
           <div class="unit-item ${idx === 0 ? 'open' : ''}">
             <button type="button" class="unit-header">
               <div class="unit-title-group">
                 <img src="${coverPhoto}" alt="หน้าปกคาบที่ ${u.unit}" class="unit-cover-thumb">
-                <span class="unit-num">${u.unit}</span>
+                <span class="unit-num">${isLocked ? '🔒' : u.unit}</span>
                 <div>
-                  <div class="unit-title">คาบที่ ${u.unit}: ${escapeHtml(u.title)}</div>
+                  <div class="unit-title">คาบที่ ${u.unit}: ${escapeHtml(u.title)} ${isLocked ? '<span class="badge badge-danger" style="margin-left:6px;">🔒 สมาชิกเท่านั้น</span>' : '<span class="badge badge-success" style="margin-left:6px;">เรียนฟรี</span>'}</div>
                   <div class="unit-meta">สาระ${escapeHtml(u.strand)} • ${u.hours} ชั่วโมง</div>
                 </div>
               </div>
@@ -1104,48 +1183,74 @@
                   <img src="assets/feen-avatar.jpg" alt="ครูฟีน" class="unit-cover-feen">
                 </div>
               </div>
-              <div class="unit-body-grid">
-                <div>
-                  <h4>จุดประสงค์การเรียนรู้</h4>
-                  <ul>${u.objectives.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul>
-                </div>
-                <div>
-                  <div class="example-box">
-                    <div class="lesson-buddy-box">
-                      <div class="lesson-buddy-avatar">
-                        ${subjId === 'math' ? MASCOTS.bear.html : subjId === 'science' ? MASCOTS.cat.html : MASCOTS.feen.html}
+              ${
+                isLocked
+                  ? `<div class="unit-locked-wrap">
+                      <div class="unit-locked-blur">
+                        <div class="unit-body-grid">
+                          <div><h4>จุดประสงค์การเรียนรู้</h4><ul>${u.objectives.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul></div>
+                          <div><div class="example-box"><strong>✨ ตัวอย่างจากพี่ฟีน</strong><div>${escapeHtml(u.example)}</div></div></div>
+                        </div>
+                        <div class="unit-action-bar">
+                          <span class="btn btn-primary btn-sm">📽️ เปิดสไลด์สอนคาบนี้</span>
+                          <span class="btn btn-audio btn-sm">🔊 ฟังคุณครูฟีนสอน</span>
+                          <span class="btn btn-cartoon-game btn-sm">🎮 เล่นเกมประจำคาบนี้</span>
+                        </div>
+                      </div>
+                      <div class="unit-locked-overlay">
+                        <div style="font-size:2rem;">🔒</div>
+                        <h4>บทเรียนนี้สงวนสิทธิ์สำหรับสมาชิกที่ชำระเงิน</h4>
+                        <p>ผู้เข้าเรียนทั่วไปดูได้ฟรีวิชาละ 3 เรื่องแรกเท่านั้น ชำระค่าสมัครเพียง <strong>199.00 บาท</strong> เพื่อปลดล็อกทุกบทเรียน ทุกสไลด์ ทุกเกม และบันทึกสถิติได้นาน <strong>1 ปีเต็ม</strong>!</p>
+                        <button type="button" class="btn btn-primary unlock-pay-btn">💳 ชำระเงิน 199 ฿ เพื่อเรียนเรื่องนี้ทันที</button>
+                      </div>
+                    </div>`
+                  : `<div class="unit-body-grid">
+                      <div>
+                        <h4>จุดประสงค์การเรียนรู้</h4>
+                        <ul>${u.objectives.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul>
                       </div>
                       <div>
-                        <strong>✨ ตัวอย่างเข้าใจง่ายจาก${subjId === 'math' ? 'น้องหมีคณิต 🐻' : subjId === 'science' ? 'น้องเหมียววิทย์ 🐱' : 'พี่ฟีน 💜'}</strong>
-                        <div>${escapeHtml(u.example)}</div>
+                        <div class="example-box">
+                          <div class="lesson-buddy-box">
+                            <div class="lesson-buddy-avatar">
+                              ${subjId === 'math' ? MASCOTS.bear.html : subjId === 'science' ? MASCOTS.cat.html : MASCOTS.feen.html}
+                            </div>
+                            <div>
+                              <strong>✨ ตัวอย่างเข้าใจง่ายจาก${subjId === 'math' ? 'น้องหมีคณิต 🐻' : subjId === 'science' ? 'น้องเหมียววิทย์ 🐱' : 'พี่ฟีน 💜'}</strong>
+                              <div>${escapeHtml(u.example)}</div>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              </div>
-              <div class="unit-slide-preview no-print open-unit-slides" data-idx="${idx}" data-subj="${subjId}">
-                <img src="${(grade.id <= 3 || subjId === 'english' || subjId === 'thai') ? 'assets/feen-mascot.jpg' : (SUBJ_PHOTOS[subjId] || 'assets/classroom-hero.jpg')}" alt="สไลด์ประกอบการสอน">
-                <div style="flex:1;">
-                  <div style="font-family:var(--font-heading); font-weight:700; color:var(--primary);">
-                    📽️ สไลด์ประกอบการสอน คาบที่ ${u.unit} (5 สไลด์โต้ตอบ)
-                  </div>
-                  <div style="font-size:0.84rem; color:var(--text-secondary);">
-                    ${(grade.id <= 3 || subjId === 'english' || subjId === 'thai') ? '🎨 แนะนำโหมดการ์ตูนสนุก (สลับเป็นสไลด์เสมือนจริงได้)' : '🏫 แนะนำโหมดสไลด์ห้องเรียนเสมือนจริง (สลับเป็นการ์ตูนสนุกได้)'} • มีเสียงครูฟีนอ่านสไลด์และคำถามชวนคิด
-                  </div>
-                </div>
-                <span class="badge badge-primary">เปิดสไลด์ →</span>
-              </div>
-              <div class="unit-action-bar no-print">
-                <button type="button" class="btn btn-primary btn-sm open-unit-slides" data-idx="${idx}" data-subj="${subjId}">📽️ เปิดสไลด์สอนคาบนี้</button>
-                <button type="button" class="btn btn-audio btn-sm play-unit-teach" data-idx="${idx}" data-subj="${subjId}">🔊 ฟังคุณครูฟีนสอน</button>
-                <button type="button" class="btn btn-secondary btn-sm stop-unit-teach">⏹️ หยุดเสียง</button>
-                <button type="button" class="btn btn-cartoon-game btn-sm play-unit-game" data-title="${escapeHtml(u.title)}" data-subj="${subjId}">🎮 เล่นเกมประจำคาบนี้</button>
-                <a href="worksheets.html" class="btn btn-secondary btn-sm">📄 ทำใบงานประจำคาบ</a>
-              </div>
+                    <div class="unit-slide-preview no-print open-unit-slides" data-idx="${idx}" data-subj="${subjId}">
+                      <img src="${(grade.id <= 3 || subjId === 'english' || subjId === 'thai') ? 'assets/feen-mascot.jpg' : (SUBJ_PHOTOS[subjId] || 'assets/classroom-hero.jpg')}" alt="สไลด์ประกอบการสอน">
+                      <div style="flex:1;">
+                        <div style="font-family:var(--font-heading); font-weight:700; color:var(--primary);">
+                          📽️ สไลด์ประกอบการสอน คาบที่ ${u.unit} (5 สไลด์โต้ตอบ)
+                        </div>
+                        <div style="font-size:0.84rem; color:var(--text-secondary);">
+                          ${(grade.id <= 3 || subjId === 'english' || subjId === 'thai') ? '🎨 แนะนำโหมดการ์ตูนสนุก (สลับเป็นสไลด์เสมือนจริงได้)' : '🏫 แนะนำโหมดสไลด์ห้องเรียนเสมือนจริง (สลับเป็นการ์ตูนสนุกได้)'} • มีเสียงครูฟีนอ่านสไลด์และคำถามชวนคิด
+                        </div>
+                      </div>
+                      <span class="badge badge-primary">เปิดสไลด์ →</span>
+                    </div>
+                    <div class="unit-action-bar no-print">
+                      <button type="button" class="btn btn-primary btn-sm open-unit-slides" data-idx="${idx}" data-subj="${subjId}">📽️ เปิดสไลด์สอนคาบนี้</button>
+                      <button type="button" class="btn btn-audio btn-sm play-unit-teach" data-idx="${idx}" data-subj="${subjId}">🔊 ฟังคุณครูฟีนสอน</button>
+                      <button type="button" class="btn btn-secondary btn-sm stop-unit-teach">⏹️ หยุดเสียง</button>
+                      <button type="button" class="btn btn-cartoon-game btn-sm play-unit-game" data-title="${escapeHtml(u.title)}" data-subj="${subjId}">🎮 เล่นเกมประจำคาบนี้</button>
+                      <a href="worksheets.html" class="btn btn-secondary btn-sm">📄 ทำใบงานประจำคาบ</a>
+                    </div>`
+              }
             </div>
-          </div>`
-        )
+          </div>`;
+        })
         .join('');
+
+      unitsContainer.querySelectorAll('.unlock-pay-btn').forEach((btn) => {
+        btn.addEventListener('click', openEnrollmentModal);
+      });
 
       unitsContainer.querySelectorAll('.unit-header').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1936,7 +2041,6 @@
           <div class="tabs" id="stats-tabs" style="margin-top:16px;">
             <button type="button" class="tab-btn active" data-tab="individual">👤 สถิติรายบุคคลของฉัน</button>
             <button type="button" class="tab-btn" data-tab="overall">🏆 ภาพรวมนักเรียนที่สมัครเรียนทุกคน</button>
-            <button type="button" class="tab-btn" data-tab="payments">💳 สลิปการโอนเงิน (ครูตรวจสอบ)</button>
           </div>
         </div>
       </section>
@@ -1957,6 +2061,270 @@
     renderStatsBody();
   }
 
+  /* =========================================================
+     13. Admin Backend Dashboard (admin.html — PIN 1234)
+     ========================================================= */
+  function initAdminPage() {
+    const root = document.getElementById('admin-root');
+    if (!root || !window.KS_ADMIN) return;
+
+    const currentAdmin = window.KS_ADMIN.getCurrentAdmin();
+    if (!currentAdmin) {
+      root.innerHTML = `
+        <section class="section">
+          <div class="container">
+            <div class="panel" style="max-width:440px; margin:32px auto; text-align:center; padding:32px 24px;">
+              <img src="assets/feen-avatar.jpg" alt="Admin" style="width:76px; height:76px; border-radius:50%; border:3px solid var(--primary); object-fit:cover; margin-bottom:10px;">
+              <h2>🔐 เข้าสู่ระบบหลังบ้าน (Admin)</h2>
+              <p style="font-size:0.9rem;">สำหรับครูฟีนและแอดมิน: ตรวจสอบสลิปโอนเงิน อนุมัติ/ยกเลิกสิทธิ์สมาชิก 1 ปี และจัดการแอดมิน (รหัสตั้งต้น: <strong>1234</strong>)</p>
+              <form id="admin-login-form" style="margin-top:16px;">
+                <div class="form-group">
+                  <input type="password" class="form-control" id="admin-pin-input" placeholder="กรอกรหัสผ่านแอดมิน (เช่น 1234)" required style="text-align:center; font-size:1.15rem; letter-spacing:4px;">
+                </div>
+                <div id="admin-login-err" style="color:var(--danger); font-size:0.86rem; font-weight:700; margin-bottom:10px;"></div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">เข้าสู่ระบบหลังบ้าน</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      `;
+      root.querySelector('#admin-login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pin = document.getElementById('admin-pin-input').value;
+        const ok = window.KS_ADMIN.verifyAdminLogin(pin);
+        if (ok) {
+          SFX.playCorrect();
+          initAdminPage();
+        } else {
+          SFX.playWrong();
+          document.getElementById('admin-login-err').textContent = '❌ รหัสผ่านแอดมินไม่ถูกต้อง';
+        }
+      });
+      return;
+    }
+
+    let activeTab = 'slips';
+
+    function renderAdminBody() {
+      const slot = document.getElementById('admin-tab-body');
+      if (!slot) return;
+      const members = window.KS_ADMIN.loadMembers();
+      const payments = window.KS_STATS ? window.KS_STATS.loadPayments() : [];
+      const allStats = window.KS_STATS ? window.KS_STATS.loadStats() : [];
+      const admins = window.KS_ADMIN.loadAdmins();
+
+      const activeMembers = members.filter((m) => m.status === 'active');
+      const revokedMembers = members.filter((m) => m.status === 'revoked');
+      const approvedRevenue = payments.filter((p) => p.status !== 'revoked').reduce((s, p) => s + Number(p.amount || 199), 0);
+
+      document.getElementById('admin-kpi-bar').innerHTML = `
+        <div class="stat-box"><div class="stat-label">รายได้รวม (อนุมัติ)</div><div class="stat-value" style="color:var(--success)">${approvedRevenue.toLocaleString()} ฿</div></div>
+        <div class="stat-box"><div class="stat-label">สมาชิกใช้งานอยู่ (1 ปี)</div><div class="stat-value">${activeMembers.length} คน</div></div>
+        <div class="stat-box"><div class="stat-label">สลิปทั้งหมด</div><div class="stat-value">${payments.length} รายการ</div></div>
+        <div class="stat-box"><div class="stat-label">ยกเลิก (สลิปปลอม)</div><div class="stat-value" style="color:var(--danger)">${revokedMembers.length} คน</div></div>
+        <div class="stat-box"><div class="stat-label">ทำข้อสอบสะสม</div><div class="stat-value">${allStats.length} ครั้ง</div></div>
+      `;
+
+      if (activeTab === 'slips') {
+        slot.innerHTML = `
+          <div class="panel">
+            <h3>💳 ตรวจสอบสลิปการโอนเงินซ้ำ (กดอนุมัติสิทธิ์ 1 ปี หรือ ยกเลิกหากเป็นสลิปปลอม)</h3>
+            ${
+              payments.length
+                ? `<div class="table-wrap"><table class="att-table">
+                    <thead><tr><th>รหัสโอน</th><th>ผู้สมัคร (รหัสสมาชิก)</th><th>ชั้น / เบอร์โทร</th><th>ยอด &amp; เวลาโอน</th><th>ภาพสลิป</th><th>สถานะ</th><th>จัดการสิทธิ์</th></tr></thead>
+                    <tbody>
+                      ${payments
+                        .map(
+                          (p) => `<tr>
+                            <td><strong>${escapeHtml(p.id)}</strong></td>
+                            <td>${escapeHtml(p.studentName)} (${escapeHtml(p.nickname)})<br><small style="color:var(--primary); font-weight:700;">${escapeHtml(p.studentId)}</small></td>
+                            <td>ป.${p.grade}<br><small>${escapeHtml(p.phone || '')}</small></td>
+                            <td><strong>${p.amount}.00 ฿</strong><br><small>เวลา ${escapeHtml(p.transferTime || '-')}</small></td>
+                            <td>${p.slipThumb ? `<a href="${p.slipThumb}" target="_blank" title="คลิกดูภาพสลิปขนาดใหญ่"><img src="${p.slipThumb}" alt="สลิป" style="width:54px; height:68px; object-fit:cover; border-radius:8px; border:2px solid var(--border-color);"></a>` : '—'}</td>
+                            <td>${p.status === 'revoked' ? '<span class="badge badge-danger">❌ ยกเลิก (สลิปปลอม)</span>' : '<span class="badge badge-success">✅ อนุมัติ (1 ปี)</span>'}</td>
+                            <td>
+                              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-success btn-sm adm-approve" data-id="${escapeHtml(p.studentId)}">✅ อนุมัติ 1 ปี</button>
+                                <button type="button" class="btn btn-danger btn-sm adm-revoke" data-id="${escapeHtml(p.studentId)}">❌ ยกเลิก (สลิปปลอม)</button>
+                              </div>
+                            </td>
+                          </tr>`
+                        )
+                        .join('')}
+                    </tbody>
+                  </table></div>`
+                : `<p>ยังไม่มีรายการส่งสลิปเข้ามาในระบบ เมื่อมีนักเรียนแนบสลิปสมัครเรียน รายการจะปรากฏที่นี่ให้ครูฟีนตรวจสอบซ้ำทันทีครับ</p>`
+            }
+          </div>`;
+
+        slot.querySelectorAll('.adm-approve').forEach((b) => b.addEventListener('click', () => {
+          window.KS_ADMIN.setMemberStatus(b.dataset.id, 'active');
+          SFX.playCorrect();
+          renderAdminBody();
+        }));
+        slot.querySelectorAll('.adm-revoke').forEach((b) => b.addEventListener('click', () => {
+          window.KS_ADMIN.setMemberStatus(b.dataset.id, 'revoked');
+          SFX.playWrong();
+          renderAdminBody();
+        }));
+      } else if (activeTab === 'members') {
+        slot.innerHTML = `
+          <div class="panel" style="margin-bottom:20px;">
+            <h3>➕ เพิ่มสมาชิกด้วยตนเอง (ให้สิทธิ์เข้าเรียน 1 ปีทันที)</h3>
+            <form id="adm-add-member-form" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <input type="text" class="form-control" name="fullName" placeholder="ชื่อ-นามสกุลนักเรียน" required style="flex:2; min-width:160px;">
+              <input type="text" class="form-control" name="nickname" placeholder="ชื่อเล่น" required style="flex:1; min-width:100px;">
+              <select class="form-control" name="grade" style="width:95px;">${[1,2,3,4,5,6].map((g)=>`<option value="${g}">ป.${g}</option>`).join('')}</select>
+              <input type="tel" class="form-control" name="phone" placeholder="เบอร์โทรผู้ปกครอง (ใช้ล็อกอิน)" required style="flex:1; min-width:140px;">
+              <button type="submit" class="btn btn-primary btn-sm">+ เพิ่มสมาชิก 1 ปี</button>
+            </form>
+          </div>
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <h3 style="margin:0;">👥 รายชื่อสมาชิกที่สมัครเรียนทั้งหมด (${members.length} คน)</h3>
+              <button type="button" class="btn btn-secondary btn-sm" id="adm-export-members">📥 ส่งออก CSV (Excel)</button>
+            </div>
+            <div class="table-wrap"><table class="att-table">
+              <thead><tr><th>รหัสสมาชิก</th><th>ชื่อ-นามสกุล</th><th>ชั้น</th><th>เบอร์โทร</th><th>วันหมดอายุ (1 ปี)</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+              <tbody>
+                ${
+                  members.length
+                    ? members.map((m) => `<tr>
+                        <td><strong>${escapeHtml(m.id)}</strong></td>
+                        <td>${escapeHtml(m.fullName)} (${escapeHtml(m.nickname)})</td>
+                        <td>ป.${m.grade}</td>
+                        <td>${escapeHtml(m.phone)}</td>
+                        <td>${m.expiresAt ? new Date(m.expiresAt).toLocaleDateString('th-TH') : '—'}</td>
+                        <td>${m.status === 'revoked' ? '<span class="badge badge-danger">❌ ถูกยกเลิก</span>' : '<span class="badge badge-success">✅ ใช้งานได้</span>'}</td>
+                        <td>
+                          <button type="button" class="btn btn-success btn-sm adm-approve" data-id="${escapeHtml(m.id)}">ต่ออายุ 1 ปี</button>
+                          <button type="button" class="btn btn-danger btn-sm adm-revoke" data-id="${escapeHtml(m.id)}">ยกเลิก</button>
+                        </td>
+                      </tr>`).join('')
+                    : '<tr><td colspan="7" style="text-align:center;">ยังไม่มีสมาชิกในระบบ</td></tr>'
+                }
+              </tbody>
+            </table></div>
+          </div>`;
+
+        slot.querySelector('#adm-add-member-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const id = `FEEN-${Math.floor(1000 + Math.random() * 8999)}`;
+          window.KS_ADMIN.upsertMember({
+            id,
+            fullName: String(fd.get('fullName')).trim(),
+            nickname: String(fd.get('nickname')).trim(),
+            grade: Number(fd.get('grade') || 1),
+            phone: String(fd.get('phone')).trim(),
+            avatar: 'feen',
+            subjects: DATA.subjects.map((s) => s.id),
+            paid: true,
+            paidAmount: 199,
+            status: 'active',
+            expiresAt: window.KS_ADMIN.oneYearFromNow()
+          });
+          SFX.playCorrect();
+          e.target.reset();
+          renderAdminBody();
+        });
+
+        slot.querySelectorAll('.adm-approve').forEach((b) => b.addEventListener('click', () => { window.KS_ADMIN.setMemberStatus(b.dataset.id, 'active'); renderAdminBody(); }));
+        slot.querySelectorAll('.adm-revoke').forEach((b) => b.addEventListener('click', () => { window.KS_ADMIN.setMemberStatus(b.dataset.id, 'revoked'); renderAdminBody(); }));
+        slot.querySelector('#adm-export-members')?.addEventListener('click', () => {
+          const rows = [['รหัสสมาชิก', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'ชั้น', 'เบอร์โทร', 'สถานะ', 'วันหมดอายุ']];
+          members.forEach((m) => rows.push([m.id, m.fullName, m.nickname, `ป.${m.grade}`, m.phone, m.status, m.expiresAt || '']));
+          const csv = '\uFEFF' + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'feen_members.csv'; a.click(); URL.revokeObjectURL(url);
+        });
+      } else {
+        slot.innerHTML = `
+          <div class="panel" style="margin-bottom:20px;">
+            <h3>➕ เพิ่มแอดมินใหม่ (ผู้ดูแลระบบหลังบ้าน)</h3>
+            <form id="adm-add-admin-form" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <input type="text" class="form-control" name="name" placeholder="ชื่อแอดมิน เช่น ครูมายด์" required style="flex:2; min-width:180px;">
+              <input type="text" class="form-control" name="pin" placeholder="ตั้งรหัสผ่าน (เช่น 5678)" required style="flex:1; min-width:140px;">
+              <button type="submit" class="btn btn-primary btn-sm">+ เพิ่มแอดมิน</button>
+            </form>
+          </div>
+          <div class="panel">
+            <h3>🔐 รายชื่อแอดมินทั้งหมด (${admins.length} คน)</h3>
+            <div class="table-wrap"><table class="att-table">
+              <thead><tr><th>รหัส</th><th>ชื่อแอดมิน</th><th>บทบาท</th><th>รหัสผ่าน</th><th>วันที่เพิ่ม</th><th>จัดการ</th></tr></thead>
+              <tbody>
+                ${admins.map((a) => `<tr>
+                  <td><strong>${escapeHtml(a.id)}</strong></td>
+                  <td>${escapeHtml(a.name)}</td>
+                  <td><span class="badge badge-primary">${escapeHtml(a.role)}</span></td>
+                  <td><code>${escapeHtml(a.pin)}</code></td>
+                  <td>${escapeHtml(a.createdAt)}</td>
+                  <td>${a.id === 'ADM-01' ? '<small>แอดมินหลัก</small>' : `<button type="button" class="btn btn-danger btn-sm adm-del-admin" data-id="${escapeHtml(a.id)}">ลบ</button>`}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table></div>
+          </div>`;
+
+        slot.querySelector('#adm-add-admin-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          window.KS_ADMIN.addAdmin(fd.get('name'), fd.get('pin'));
+          SFX.playCorrect();
+          e.target.reset();
+          renderAdminBody();
+        });
+        slot.querySelectorAll('.adm-del-admin').forEach((b) => b.addEventListener('click', () => {
+          window.KS_ADMIN.removeAdmin(b.dataset.id);
+          renderAdminBody();
+        }));
+      }
+    }
+
+    root.innerHTML = `
+      <section class="page-banner">
+        <div class="container">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+            <div>
+              <span class="badge badge-primary" style="margin-bottom:6px;">🔐 Admin Control Center</span>
+              <h1>ระบบหลังบ้าน บ้านคิดส์เก่ง Tutor By Feen</h1>
+              <p style="margin:0;">เข้าสู่ระบบโดย: <strong>${escapeHtml(currentAdmin.name)}</strong> (${escapeHtml(currentAdmin.role)})</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="attendance.html" class="btn btn-secondary btn-sm">📋 เช็คชื่อห้องเรียน</a>
+              <button type="button" class="btn btn-danger btn-sm" id="admin-logout-btn">ออกจากระบบแอดมิน</button>
+            </div>
+          </div>
+          <div id="admin-kpi-bar" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:16px;"></div>
+          <div class="tabs" id="admin-tabs" style="margin-top:16px;">
+            <button type="button" class="tab-btn active" data-tab="slips">💳 ตรวจสลิป &amp; อนุมัติ/ยกเลิก</button>
+            <button type="button" class="tab-btn" data-tab="members">👥 สมาชิกทั้งหมด (1 ปี)</button>
+            <button type="button" class="tab-btn" data-tab="admins">🔐 จัดการแอดมิน</button>
+          </div>
+        </div>
+      </section>
+      <section class="section">
+        <div class="container" id="admin-tab-body"></div>
+      </section>
+    `;
+
+    root.querySelector('#admin-logout-btn').addEventListener('click', () => {
+      window.KS_ADMIN.logoutAdmin();
+      initAdminPage();
+    });
+    root.querySelectorAll('#admin-tabs .tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        root.querySelectorAll('#admin-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderAdminBody();
+      });
+    });
+
+    renderAdminBody();
+  }
+
   function rerenderAll() {
     applyPrefs();
     renderLayout();
@@ -1969,6 +2337,7 @@
     else if (page === 'quiz') initQuizPage();
     else if (page === 'formulas') initFormulasPage();
     else if (page === 'stats') initStatsPage();
+    else if (page === 'admin') initAdminPage();
   }
 
   applyPrefs();

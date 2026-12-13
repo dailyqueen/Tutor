@@ -1843,6 +1843,51 @@ input, select, textarea { font-family: var(--font-body); font-size: 0.96rem; col
   .bar-row { grid-template-columns: 110px 1fr 48px; }
 }
 
+/* =========================================================
+   Locked Lesson Preview (4th+ Lesson for Guests)
+   ========================================================= */
+.unit-locked-wrap {
+  position: relative;
+  margin-top: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.unit-locked-blur {
+  filter: blur(5px);
+  opacity: 0.45;
+  pointer-events: none;
+  user-select: none;
+}
+
+.unit-locked-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(2px);
+  color: #fff;
+  gap: 8px;
+}
+
+.unit-locked-overlay h4 {
+  color: #fff;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.unit-locked-overlay p {
+  color: #e2e8f0;
+  margin: 0 0 8px;
+  max-width: 440px;
+  font-size: 0.9rem;
+}
+
 @media print {
   .utility-bar, .site-header, .site-footer, .grade-switcher, .btn, .modal-backdrop, .slide-modal-backdrop, .no-print, .feen-chat-fab, .feen-chat-fab-wrap, .feen-chat-restore, .feen-chat-window { display: none !important; }
   .unit-body { display: block !important; }
