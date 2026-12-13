@@ -7,11 +7,11 @@
   'use strict';
 
   const SUBJ_PHOTOS = {
-    math: 'assets/subj-math.jpg',
-    science: 'assets/subj-science.jpg',
-    social: 'assets/subj-social.jpg',
-    english: 'assets/subj-english.jpg',
-    thai: 'assets/subj-thai.jpg'
+    math: 'assets/3d-math.jpg',
+    science: 'assets/3d-science.jpg',
+    social: 'assets/3d-social.jpg',
+    english: 'assets/3d-english.jpg',
+    thai: 'assets/3d-thai.jpg'
   };
 
   function escapeHtml(str) {
