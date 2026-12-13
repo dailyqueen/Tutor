@@ -622,7 +622,6 @@
           <div class="mascot-stage">
             <div class="classroom-banner-photo">
               <img src="assets/classroom-hero.jpg" alt="ห้องเรียนจำลองเสมือนจริง บ้านคิดส์เก่ง By Feen">
-              <span class="classroom-banner-tag">🏫 ห้องเรียนเสมือนจริง • มีเสียงสอน &amp; เอฟเฟคครบ</span>
             </div>
             <div class="mascot-bubble">${escapeHtml(mascotMsg)}</div>
             <div class="feen-hero-showcase">
