@@ -1,13 +1,32 @@
 /* =========================================================
    บ้านคิดส์เก่ง Tutor By Feen — Offline Classroom Audio & SFX Engine
-   Web Audio API Sound Effects + Realistic Classroom Voice (SpeechSynthesis)
+   Web Audio API Sound Effects + Female Classroom Voice (SpeechSynthesis)
    ========================================================= */
 
 (function () {
   'use strict';
 
   const SOUND_KEY = 'ks_sound_enabled_v1';
+  const VOICE_KEY = 'ks_feen_voice_name_v1';
   let audioCtx = null;
+  let cachedVoices = [];
+
+  function refreshVoices() {
+    if (!('speechSynthesis' in window)) return [];
+    try {
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+    } catch (e) {
+      cachedVoices = [];
+    }
+    return cachedVoices;
+  }
+
+  if ('speechSynthesis' in window) {
+    refreshVoices();
+    if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+  }
 
   function isEnabled() {
     try {
@@ -23,6 +42,20 @@
       localStorage.setItem(SOUND_KEY, flag ? 'true' : 'false');
     } catch (e) {}
     if (!flag) stopSpeech();
+  }
+
+  function getPreferredVoiceName() {
+    try {
+      return localStorage.getItem(VOICE_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function setPreferredVoiceName(name) {
+    try {
+      localStorage.setItem(VOICE_KEY, String(name || ''));
+    } catch (e) {}
   }
 
   function getCtx() {
@@ -63,7 +96,6 @@
 
   /* 1. School Bell Chime (เสียงกริ่งเข้าห้องเรียน) */
   function playSchoolBell() {
-    // Classic Westminster-inspired 4-note school chime
     tone(659.25, 0.0, 0.35, 'triangle', 0.18);   // E5
     tone(523.25, 0.25, 0.35, 'triangle', 0.18);  // C5
     tone(587.33, 0.5, 0.35, 'triangle', 0.18);   // D5
@@ -84,7 +116,15 @@
     tone(235, 0.14, 0.26, 'sawtooth', 0.08);
   }
 
-  /* 4. Countdown Timer Tick (เสียงจับเวลา) */
+  /* 4. Gentle Encouragement / Review Again (เสียงให้กำลังใจตอนคะแนนน้อย) */
+  function playEncourage() {
+    tone(440.00, 0.0, 0.18, 'sine', 0.14);
+    tone(392.00, 0.16, 0.18, 'sine', 0.14);
+    tone(440.00, 0.32, 0.22, 'triangle', 0.15);
+    tone(523.25, 0.5, 0.36, 'sine', 0.14);
+  }
+
+  /* 5. Countdown Timer Tick (เสียงจับเวลา) */
   function playTick(urgent = false) {
     if (urgent) {
       tone(980, 0.0, 0.06, 'square', 0.07);
@@ -94,14 +134,14 @@
     }
   }
 
-  /* 5. Time Up Bell (เสียงหมดเวลา) */
+  /* 6. Time Up Bell (เสียงหมดเวลา) */
   function playTimeUp() {
     tone(880, 0.0, 0.16, 'triangle', 0.18);
     tone(659.25, 0.16, 0.16, 'triangle', 0.18);
     tone(523.25, 0.32, 0.45, 'triangle', 0.18);
   }
 
-  /* 6. Victory Fanfare (เสียงฉลองทำภารกิจสำเร็จ) */
+  /* 7. Victory Fanfare & Stage Unlock (เสียงฉลองผ่านด่าน) */
   function playFanfare() {
     tone(523.25, 0.0, 0.15, 'triangle', 0.16);
     tone(659.25, 0.12, 0.15, 'triangle', 0.16);
@@ -109,7 +149,14 @@
     tone(1046.5, 0.36, 0.45, 'triangle', 0.2);
   }
 
-  /* 7. Lesson Step / Page Flip / Card Flip (เอฟเฟคระหว่างสอน) */
+  function playStageUnlock() {
+    tone(587.33, 0.0, 0.12, 'sine', 0.16);
+    tone(739.99, 0.1, 0.12, 'sine', 0.16);
+    tone(880.00, 0.2, 0.16, 'triangle', 0.18);
+    tone(1174.66, 0.32, 0.38, 'sine', 0.16);
+  }
+
+  /* 8. Lesson Step / Page Flip / Card Flip */
   function playPageTurn() {
     tone(440, 0.0, 0.06, 'sine', 0.08);
     tone(587.33, 0.05, 0.08, 'sine', 0.08);
@@ -121,7 +168,72 @@
     tone(1567.98, 0.16, 0.18, 'sine', 0.09);
   }
 
-  /* 8. Classroom Teacher Voice Narration (Web Speech API) */
+  /* =========================================================
+     Female Voice Picker for Feen (เลือกเสียงผู้หญิงอัตโนมัติ)
+     ========================================================= */
+  const FEMALE_HINTS = [
+    'premwadee', 'achara', 'kanya', 'narisa', 'pim', 'suda',
+    'female', 'woman', 'girl',
+    'google ภาษาไทย', 'google th',
+    'samantha', 'karen', 'moira', 'tessa', 'fiona',
+    'zira', 'aria', 'jenny', 'sonia', 'libby', 'maya', 'ava', 'emma', 'natasha'
+  ];
+
+  const MALE_HINTS = [
+    'niwat', 'pattara', 'somchai', 'male', 'man', 'boy',
+    'david', 'mark', 'george', 'daniel', 'james', 'ryan', 'guy', 'andrew', 'brian'
+  ];
+
+  function scoreVoice(v, targetLangPrefix) {
+    const name = (v.name || '').toLowerCase();
+    const lang = (v.lang || '').toLowerCase();
+    let score = 0;
+
+    if (lang.startsWith(targetLangPrefix)) score += 100;
+    else if (lang.includes(targetLangPrefix)) score += 60;
+
+    if (FEMALE_HINTS.some((h) => name.includes(h))) score += 45;
+    if (name.includes('natural') || name.includes('online')) score += 15;
+    if (MALE_HINTS.some((h) => name.includes(h))) score -= 50;
+
+    return score;
+  }
+
+  function pickFemaleVoice(langCode = 'th-TH') {
+    const voices = cachedVoices.length ? cachedVoices : refreshVoices();
+    if (!voices.length) return { voice: null, isLikelyFemale: false };
+
+    const userPref = getPreferredVoiceName();
+    if (userPref) {
+      const exact = voices.find((v) => v.name === userPref);
+      if (exact) {
+        const lower = exact.name.toLowerCase();
+        return {
+          voice: exact,
+          isLikelyFemale: FEMALE_HINTS.some((h) => lower.includes(h)) && !MALE_HINTS.some((h) => lower.includes(h))
+        };
+      }
+    }
+
+    const prefix = langCode.slice(0, 2).toLowerCase();
+    const matching = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(prefix));
+    const pool = matching.length ? matching : voices;
+
+    const ranked = pool
+      .map((v) => ({ v, s: scoreVoice(v, prefix) }))
+      .sort((a, b) => b.s - a.s);
+
+    const best = ranked[0] ? ranked[0].v : null;
+    if (!best) return { voice: null, isLikelyFemale: false };
+
+    const lower = (best.name || '').toLowerCase();
+    const isLikelyFemale =
+      FEMALE_HINTS.some((h) => lower.includes(h)) &&
+      !MALE_HINTS.some((h) => lower.includes(h));
+
+    return { voice: best, isLikelyFemale };
+  }
+
   function stopSpeech() {
     if ('speechSynthesis' in window) {
       try {
@@ -140,11 +252,15 @@
     try {
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = langCode;
-      utter.rate = 0.96;
-      utter.pitch = 1.08;
-      const voices = window.speechSynthesis.getVoices() || [];
-      const preferred = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(langCode.slice(0, 2).toLowerCase()));
-      if (preferred) utter.voice = preferred;
+      const { voice, isLikelyFemale } = pickFemaleVoice(langCode);
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang || langCode;
+      }
+      // Sweet, warm female teacher tone: natural slight lift if female voice, higher lift if fallback voice
+      utter.rate = 0.95;
+      utter.pitch = isLikelyFemale ? 1.15 : 1.32;
+
       utter.onend = () => {
         playSparkle();
         if (typeof onEnd === 'function') onEnd();
@@ -164,11 +280,11 @@
     }
     playSchoolBell();
     const script =
-      `สวัสดีจ้าเด็กๆ ยินดีต้อนรับเข้าสู่ห้องเรียน ${gradeShortName} วิชา${subjName} ` +
+      `สวัสดีค่ะเด็กๆ ยินดีต้อนรับเข้าสู่ห้องเรียน ${gradeShortName} วิชา${subjName} ` +
       `คาบที่ ${unit.unit} เรื่อง ${unit.title} นะคะ ` +
       `จุดประสงค์ของคาบนี้คือ ${unit.objectives.join(' และ ')} ` +
       `มาดูตัวอย่างจากพี่ฟีนกันเลยค่ะ ${unit.example} ` +
-      `ถ้าเข้าใจแล้ว ลองกดปุ่มเล่นเกมประจำคาบนี้เพื่อเก็บดาวกันเลยนะคะ!`;
+      `ถ้าเข้าใจแล้ว ลองกดปุ่มเล่นเกมประจำคาบนี้เพื่อสะสมดาวกันนะคะ!`;
 
     setTimeout(() => {
       speakLesson(script, 'th-TH');
@@ -178,12 +294,18 @@
   window.KS_AUDIO = {
     isEnabled,
     setEnabled,
+    getPreferredVoiceName,
+    setPreferredVoiceName,
+    listVoices: refreshVoices,
+    pickFemaleVoice,
     playSchoolBell,
     playCorrect,
     playWrong,
+    playEncourage,
     playTick,
     playTimeUp,
     playFanfare,
+    playStageUnlock,
     playPageTurn,
     playSparkle,
     speakLesson,

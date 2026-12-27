@@ -16,11 +16,14 @@
     playSchoolBell: () => {},
     playCorrect: () => {},
     playWrong: () => {},
+    playEncourage: () => {},
     playTick: () => {},
     playTimeUp: () => {},
     playFanfare: () => {},
+    playStageUnlock: () => {},
     playPageTurn: () => {},
     playSparkle: () => {},
+    speakLesson: () => {},
     stopSpeech: () => {},
     teachUnit: () => {}
   };
@@ -887,7 +890,7 @@
     document.getElementById('hero-bell-demo')?.addEventListener('click', () => {
       SFX.playSchoolBell();
       setTimeout(() => {
-        SFX.speakLesson('สวัสดีจ้าเด็กๆ ยินดีต้อนรับสู่สถาบันกวดวิชาบ้านคิดส์เก่ง บายฟีน เข้าเรียนได้ทันทีทั้ง 5 วิชา ป.1 ถึง ป.6 เลยนะคะ!', 'th-TH');
+        SFX.speakLesson('สวัสดีค่ะเด็กๆ ยินดีต้อนรับสู่สถาบันกวดวิชาบ้านคิดส์เก่ง บายฟีน พี่ฟีนพร้อมช่วยติวสนุกๆ ครบทั้ง 5 วิชา ป.1 ถึง ป.6 เลยนะคะ!', 'th-TH');
       }, 950);
     });
     const gridEl = document.getElementById('grade-grid');
@@ -1327,55 +1330,260 @@
   }
 
   /* =========================================================
-     8. 5-Subject Mini-Games Hub (games.html)
+     8. Multi-Stage Adventure Games Hub (games.html)
+     5 ด่านผจญภัย • ผ่านเกณฑ์ปลดล็อกด่านถัดไป • คะแนนน้อยให้ทบทวนอีก
      ========================================================= */
   function initGamesPage() {
     const root = document.getElementById('games-root');
     if (!root) return;
 
-    root.innerHTML = `
-      <section class="page-banner">
-        <div class="container">
-          <div class="banner-visual-grid">
-            <div>
-              <span class="badge badge-accent" style="margin-bottom:8px;">🎮 Learning Arcade By Feen</span>
-              <h1>🎮 ลานเกมการเรียนรู้ 5 วิชาหลัก By Feen</h1>
-              <p style="margin:0;">เลือกเล่นเกมให้ตรงกับวิชาที่เรียน มีเสียงจับเวลา เสียงตอบถูก/ผิด และเพลงฉลอง สะสมดาวฝึกสมองแบบสนุกสุดๆ!</p>
-            </div>
-            <div class="banner-visual-card">
-              <div class="banner-visual-photo">
-                <img src="assets/games-banner.jpg" alt="ลานเกมการเรียนรู้สนุกๆ">
-                <span class="classroom-banner-tag">⭐ 5 เกมครบ 5 วิชา</span>
-              </div>
-              <div class="banner-visual-mascot">
-                <img src="assets/feen-mascot.jpg" alt="พี่ฟีน">
-                <span>มาเก็บดาวกัน! 🌟</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="section">
-        <div class="container">
-          <div class="tabs" id="game-tabs" style="margin-bottom:20px;">
-            <button type="button" class="tab-btn active" data-game="math">🧮 คณิต: คิดเลขไว 30 วิ</button>
-            <button type="button" class="tab-btn" data-game="english">🔤 อังกฤษ: จับคู่คำศัพท์</button>
-            <button type="button" class="tab-btn" data-game="science">🔬 วิทย์: พิชิตดวงดาว</button>
-            <button type="button" class="tab-btn" data-game="thai">📖 ไทย: เซียนภาษาไทย</button>
-            <button type="button" class="tab-btn" data-game="social">🌍 สังคม: ตะลุยแดนไทย</button>
-          </div>
-          <div id="game-stage" class="panel"></div>
-        </div>
-      </section>
-    `;
+    const STAGE_PROGRESS_KEY = 'ks_game_stages_v1';
+    const STAGES = [
+      {
+        id: 1,
+        key: 'math',
+        subj: 'math',
+        icon: '🧮',
+        title: 'คณิตคิดเลขไว',
+        subtitle: 'ตอบถูก 30 คะแนนขึ้นไปใน 30 วิ',
+        passLabel: 'ผ่านที่ ≥ 30 คะแนน',
+        reviewTips: [
+          'ลองบวกเลขทีละหลัก หรือจัดให้ครบสิบก่อน เช่น 8 + 7 = (8 + 2) + 5 = 15',
+          'ทบทวนสูตรคูณแม่ 2–9 เพื่อช่วยให้คิดเลขคูณได้ไวขึ้น',
+          'ตั้งสมาธิอ่านเครื่องหมาย + และ × ให้ดีก่อนกดคำตอบนะคะ'
+        ]
+      },
+      {
+        id: 2,
+        key: 'english',
+        subj: 'english',
+        icon: '🔤',
+        title: 'อังกฤษจับคู่คำศัพท์',
+        subtitle: 'จับคู่ครบ 6 คู่ ภายใน ≤ 14 ครั้ง',
+        passLabel: 'ผ่านที่ ≤ 14 ครั้ง',
+        reviewTips: [
+          'จำตำแหน่งการ์ดที่เพิ่งเปิดไปให้แม่น จะช่วยลดจำนวนครั้งได้เยอะเลย',
+          'ทบทวนคำศัพท์พื้นฐาน เช่น Apple = แอปเปิล, Book = หนังสือ, School = โรงเรียน',
+          'ลองออกเสียงคำศัพท์ภาษาอังกฤษเบาๆ ตามไปด้วยจะยิ่งจำแม่นขึ้นค่ะ'
+        ]
+      },
+      {
+        id: 3,
+        key: 'science',
+        subj: 'science',
+        icon: '🔬',
+        title: 'วิทย์พิชิตดวงดาว',
+        subtitle: 'ตอบคำถามวิทย์ผ่าน ≥ 60%',
+        passLabel: 'ผ่านที่ ≥ 60%',
+        reviewTips: ['ทบทวนหน้าที่ของราก ลำต้น ใบ และปัจจัยที่พืชต้องการ (น้ำ แสง อากาศ)']
+      },
+      {
+        id: 4,
+        key: 'thai',
+        subj: 'thai',
+        icon: '📖',
+        title: 'เซียนภาษาไทย',
+        subtitle: 'ตอบคำถามไทยผ่าน ≥ 60%',
+        passLabel: 'ผ่านที่ ≥ 60%',
+        reviewTips: ['ทบทวนมาตราตัวสะกด คำควบกล้ำแท้-ไม่แท้ คำเป็น-คำตาย และคำราชาศัพท์']
+      },
+      {
+        id: 5,
+        key: 'social',
+        subj: 'social',
+        icon: '🌍',
+        title: 'ตะลุยแดนไทย (ด่านบอส)',
+        subtitle: 'ตอบคำถามสังคมผ่าน ≥ 60% คว้าถ้วย!',
+        passLabel: 'ผ่านที่ ≥ 60%',
+        reviewTips: ['ทบทวนทิศทั้ง 4 พ.ศ.-ค.ศ. (ต่างกัน 543 ปี) ประวัติศาสตร์สุโขทัย-อยุธยา และอาเซียน']
+      }
+    ];
 
-    const stage = document.getElementById('game-stage');
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STAGE_PROGRESS_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveProgress(prog) {
+      try { localStorage.setItem(STAGE_PROGRESS_KEY, JSON.stringify(prog)); } catch (e) {}
+    }
+
+    let progress = loadProgress();
+    let freeMode = false;
+    let activeStageId = 1;
     let timerHandle = null;
     function stopTimer() { if (timerHandle) { clearInterval(timerHandle); timerHandle = null; } }
 
-    function loadSpeedMath() {
+    function isUnlocked(stageId) {
+      if (freeMode || stageId === 1) return true;
+      return Boolean(progress[stageId - 1] && progress[stageId - 1].passed);
+    }
+
+    function calcStars(pct) {
+      if (pct >= 90) return 3;
+      if (pct >= 75) return 2;
+      if (pct >= 60) return 1;
+      return 0;
+    }
+
+    function starsHtml(count) {
+      return [0, 1, 2].map((i) => (i < count ? '⭐' : '☆')).join('');
+    }
+
+    function updateStageResult(stage, score, total, pct, passed, missedNotes) {
+      const prev = progress[stage.id] || { stars: 0, bestPct: 0, passed: false, attempts: 0 };
+      const stars = passed ? Math.max(1, calcStars(pct)) : 0;
+      progress[stage.id] = {
+        stars: Math.max(prev.stars || 0, stars),
+        bestPct: Math.max(prev.bestPct || 0, pct),
+        passed: prev.passed || passed,
+        attempts: (prev.attempts || 0) + 1
+      };
+      saveProgress(progress);
+
+      if (window.KS_STATS) {
+        window.KS_STATS.recordAttempt({
+          grade: 1,
+          subject: stage.subj,
+          topic: `ด่านที่ ${stage.id}: ${stage.title}`,
+          score,
+          total
+        });
+      }
+
+      renderStageMap();
+      renderOutcome(stage, score, total, pct, passed, stars, missedNotes || []);
+    }
+
+    function renderOutcome(stage, score, total, pct, passed, stars, missedNotes) {
+      const area = document.getElementById('game-stage');
+      if (!area) return;
+
+      const nextStage = STAGES.find((s) => s.id === stage.id + 1);
+      if (passed) {
+        SFX.playStageUnlock();
+        const isFinal = !nextStage;
+        const msg = isFinal
+          ? `เย้! ยินดีด้วยค่ะน้องเก่งมาก ผ่านครบทั้ง 5 ด่าน คว้าถ้วยแชมป์บ้านคิดส์เก่งบายฟีนไปเลยนะคะ!`
+          : `เก่งมากเลยค่ะ ผ่านด่านที่ ${stage.id} เรื่อง ${stage.title} ได้ ${stars} ดาวแล้ว ไปลุยด่านที่ ${nextStage.id} กันต่อเลยนะคะ!`;
+        setTimeout(() => SFX.speakLesson(msg, 'th-TH'), 350);
+
+        area.innerHTML = `
+          <div class="stage-pass-card">
+            <img src="assets/feen-mascot.jpg" alt="พี่ฟีน" style="width:105px; height:135px; object-fit:cover; object-position:top center; border-radius:18px; border:3px solid var(--success); margin-bottom:8px;">
+            <div style="font-size:2rem; letter-spacing:6px;">${starsHtml(stars)}</div>
+            <h2 style="color:var(--success);">${isFinal ? '🏆 ยอดเยี่ยม! พิชิตครบทั้ง 5 ด่านแล้ว!' : `🎉 ผ่านด่านที่ ${stage.id}: ${escapeHtml(stage.title)}!`}</h2>
+            <p style="font-size:1.05rem; margin-bottom:14px;">คะแนนรอบนี้: <strong>${score}/${total} (${pct}%)</strong> • ${nextStage ? `ปลดล็อกด่านที่ ${nextStage.id} เรียบร้อยแล้ว!` : 'น้องเป็นแชมป์ครบทั้ง 5 วิชาเลย!'}</p>
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+              ${nextStage ? `<button type="button" class="btn btn-primary" id="outcome-next-btn">➡️ ไปลุยด่านที่ ${nextStage.id}: ${escapeHtml(nextStage.title)}</button>` : ''}
+              <button type="button" class="btn btn-secondary" id="outcome-replay-btn">🔄 เล่นด่านนี้ซ้ำเพื่อเก็บ 3 ดาว</button>
+              <a href="p1.html" class="btn btn-audio">📚 กลับไปทบทวนบทเรียน</a>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('outcome-next-btn')?.addEventListener('click', () => {
+          activeStageId = nextStage.id;
+          loadActiveStage();
+        });
+        document.getElementById('outcome-replay-btn')?.addEventListener('click', loadActiveStage);
+      } else {
+        SFX.playEncourage();
+        const tips = missedNotes.length ? missedNotes : stage.reviewTips;
+        const msg = `ไม่เป็นไรนะคะเด็กๆ ด่านที่ ${stage.id} คะแนนยังไม่ผ่านเกณฑ์ ลองมาทบทวนกับพี่ฟีนอีกครั้ง แล้วค่อยกดเล่นใหม่นะคะ สู้ๆ ค่ะ!`;
+        setTimeout(() => SFX.speakLesson(msg, 'th-TH'), 350);
+
+        area.innerHTML = `
+          <div class="review-card">
+            <img src="assets/feen-avatar.jpg" alt="พี่ฟีนให้กำลังใจ" style="width:92px; height:92px; object-fit:cover; object-position:top center; border-radius:50%; border:3px solid var(--warning); margin-bottom:8px;">
+            <h2 style="color:var(--warning);">🔄 คะแนนยังไม่ผ่านเกณฑ์ — มาทบทวนอีกครั้งนะ!</h2>
+            <p style="font-size:1rem; margin-bottom:6px;">ด่านที่ ${stage.id}: <strong>${escapeHtml(stage.title)}</strong> • ได้คะแนน <strong>${score}/${total} (${pct}%)</strong></p>
+            <p style="font-size:0.9rem; margin-bottom:10px;">(ต้องได้ ${escapeHtml(stage.passLabel)} เพื่อปลดล็อกด่านถัดไป)</p>
+
+            <div class="review-tips-list">
+              <strong style="display:block; margin-bottom:8px; color:var(--primary);">📝 สรุปจุดที่ควรทบทวนจากพี่ฟีน:</strong>
+              <ul style="margin:0; padding-left:18px;">
+                ${tips.map((tItem) => `<li>${escapeHtml(tItem)}</li>`).join('')}
+              </ul>
+            </div>
+
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:14px;">
+              <button type="button" class="btn btn-audio btn-sm" id="outcome-voice-review">🔊 ฟังพี่ฟีนทบทวนให้ฟัง</button>
+              <button type="button" class="btn btn-cartoon-game" id="outcome-retry-btn">🔄 ลองเล่นด่านที่ ${stage.id} อีกครั้ง</button>
+              <a href="p1.html" class="btn btn-secondary btn-sm">📖 เปิดบทเรียนทบทวน</a>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('outcome-voice-review')?.addEventListener('click', () => {
+          SFX.speakLesson('มาทบทวนด้วยกันนะคะ ' + tips.join(' และ ') + ' พร้อมแล้วกดลองเล่นใหม่อีกครั้งได้เลยค่ะ', 'th-TH');
+        });
+        document.getElementById('outcome-retry-btn')?.addEventListener('click', loadActiveStage);
+      }
+    }
+
+    function renderStageMap() {
+      const mapEl = document.getElementById('stage-map');
+      const totalStarsEl = document.getElementById('stage-total-stars');
+      const passedCountEl = document.getElementById('stage-passed-count');
+      if (!mapEl) return;
+
+      let totalStars = 0;
+      let passedCount = 0;
+      STAGES.forEach((s) => {
+        const p = progress[s.id];
+        if (p) {
+          totalStars += p.stars || 0;
+          if (p.passed) passedCount++;
+        }
+      });
+
+      if (totalStarsEl) totalStarsEl.textContent = `${totalStars} / ${STAGES.length * 3}`;
+      if (passedCountEl) passedCountEl.textContent = `${passedCount} / ${STAGES.length} ด่าน`;
+
+      mapEl.innerHTML = STAGES.map((s) => {
+        const unlocked = isUnlocked(s.id);
+        const p = progress[s.id];
+        const cls = [
+          'stage-node',
+          !unlocked ? 'locked' : '',
+          s.id === activeStageId ? 'active' : '',
+          p && p.passed ? 'passed' : p && !p.passed ? 'retry' : ''
+        ].filter(Boolean).join(' ');
+
+        let statusText = '🔒 ผ่านด่านก่อนหน้า';
+        if (p && p.passed) statusText = `✅ ผ่านแล้ว (${p.bestPct}%)`;
+        else if (p && !p.passed) statusText = `🔄 ทบทวนอีกครั้ง (${p.bestPct}%)`;
+        else if (unlocked) statusText = '▶️ พร้อมลุย!';
+
+        return `
+          <button type="button" class="${cls}" data-stage-id="${s.id}" ${!unlocked ? 'disabled' : ''}>
+            <span class="stage-num-badge">ด่านที่ ${s.id}</span>
+            <div class="stage-icon">${unlocked ? s.icon : '🔒'}</div>
+            <div class="stage-title">${escapeHtml(s.title)}</div>
+            <div class="stage-stars">${starsHtml(p ? p.stars || 0 : 0)}</div>
+            <div class="stage-status-text">${statusText}</div>
+          </button>
+        `;
+      }).join('');
+
+      mapEl.querySelectorAll('.stage-node:not(.locked)').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeStageId = Number(btn.dataset.stageId);
+          SFX.playPageTurn();
+          renderStageMap();
+          loadActiveStage();
+        });
+      });
+    }
+
+    function loadSpeedMathStage(stage) {
       stopTimer();
-      let timeLeft = 30, score = 0, currentAns = 0;
+      let timeLeft = 30, score = 0, currentAns = 0, correctCount = 0, wrongCount = 0;
 
       function nextProblem() {
         const a = Math.floor(Math.random() * 12) + 2;
@@ -1400,35 +1608,40 @@
           btn.addEventListener('click', () => {
             if (Number(btn.dataset.val) === currentAns) {
               score += 10;
+              correctCount++;
               SFX.playCorrect();
             } else {
               score = Math.max(0, score - 5);
+              wrongCount++;
               SFX.playWrong();
             }
-            document.getElementById('speed-score').textContent = String(score);
+            const scEl = document.getElementById('speed-score');
+            if (scEl) scEl.textContent = String(score);
             nextProblem();
           });
         });
       }
 
-      stage.innerHTML = `
+      const areaRoot = document.getElementById('game-stage');
+      areaRoot.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-          <h3 style="margin:0;">🧮 เกมคิดเลขไว (Math Speed Star)</h3>
-          <div style="display:flex; gap:12px;">
+          <h3 style="margin:0;">ด่านที่ ${stage.id}: ${stage.icon} ${escapeHtml(stage.title)}</h3>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <span class="badge badge-primary">🎯 ${escapeHtml(stage.passLabel)}</span>
             <span class="badge badge-accent">⏱️ เวลา: <strong id="speed-time">30</strong> วิ</span>
             <span class="badge badge-success">⭐ คะแนน: <strong id="speed-score">0</strong></span>
           </div>
         </div>
         <div id="speed-area" style="text-align:center; padding:16px 0;">
           <div style="width:90px; height:90px; margin:0 auto 10px;">${ILLUS.math}</div>
-          <p>ตอบให้ไวที่สุดภายใน 30 วินาที! ตอบถูก +10 คะแนน</p>
+          <p>ตอบให้ไวที่สุดภายใน 30 วินาที! ตอบถูก +10 คะแนน (ต้องได้ 30 คะแนนขึ้นไปเพื่อผ่านไปด่านที่ 2)</p>
           <button type="button" class="btn btn-cartoon-game" id="start-speed-btn">🚀 เริ่มจับเวลาเลย!</button>
         </div>
       `;
 
       document.getElementById('start-speed-btn').addEventListener('click', () => {
         SFX.playSchoolBell();
-        timeLeft = 30; score = 0;
+        timeLeft = 30; score = 0; correctCount = 0; wrongCount = 0;
         document.getElementById('speed-score').textContent = '0';
         nextProblem();
         timerHandle = setInterval(() => {
@@ -1439,27 +1652,31 @@
           if (timeLeft <= 0) {
             stopTimer();
             SFX.playTimeUp();
-            document.getElementById('speed-area').innerHTML = `
-              <h3>⏰ หมดเวลา! คุณทำได้ ${score} คะแนน 🎉</h3>
-              <button type="button" class="btn btn-primary" id="replay-speed">เล่นอีกครั้ง</button>
-            `;
-            document.getElementById('replay-speed').addEventListener('click', loadSpeedMath);
+            const passed = score >= 30;
+            const totalAttempt = Math.max(5, correctCount + wrongCount);
+            const pct = Math.min(100, Math.round((score / 50) * 100));
+            const missed = wrongCount > 0
+              ? [`รอบนี้ตอบผิดไป ${wrongCount} ข้อ ลองสังเกตเครื่องหมาย + และ × ให้ชัดขึ้นก่อนกดนะคะ`, ...stage.reviewTips]
+              : stage.reviewTips;
+            updateStageResult(stage, correctCount, totalAttempt, pct, passed, missed);
           }
         }, 1000);
       });
     }
 
-    function loadMemoryGame() {
+    function loadMemoryStage(stage) {
       stopTimer();
       const pairs = DATA.vocabPairs.slice(0, 6);
       const deck = pairs.flatMap((p, idx) => [{ pairId: idx, text: p.en }, { pairId: idx, text: p.th }]).sort(() => Math.random() - 0.5);
       let flipped = [], matched = 0, moves = 0;
 
-      stage.innerHTML = `
+      const areaRoot = document.getElementById('game-stage');
+      areaRoot.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <h3 style="margin:0;">🔤 เกมจับคู่คำศัพท์อังกฤษ-ไทย</h3>
-          <div>
-            <span class="badge badge-primary">จำนวนครั้ง: <strong id="mem-moves">0</strong></span>
+          <h3 style="margin:0;">ด่านที่ ${stage.id}: ${stage.icon} ${escapeHtml(stage.title)}</h3>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span class="badge badge-primary">🎯 ${escapeHtml(stage.passLabel)}</span>
+            <span class="badge badge-accent">เปิดไป: <strong id="mem-moves">0</strong> ครั้ง</span>
             <button type="button" class="btn btn-secondary btn-sm" id="mem-reset">สับไพ่ใหม่</button>
           </div>
         </div>
@@ -1468,8 +1685,8 @@
         </div>
       `;
 
-      document.getElementById('mem-reset').addEventListener('click', loadMemoryGame);
-      stage.querySelectorAll('.memory-card').forEach((btn) => {
+      document.getElementById('mem-reset').addEventListener('click', () => loadMemoryStage(stage));
+      areaRoot.querySelectorAll('.memory-card').forEach((btn) => {
         btn.addEventListener('click', () => {
           const i = Number(btn.dataset.idx);
           if (btn.classList.contains('flipped') || btn.classList.contains('matched') || flipped.length === 2) return;
@@ -1487,8 +1704,10 @@
               SFX.playCorrect();
               flipped = []; matched++;
               if (matched === pairs.length) {
-                SFX.playFanfare();
-                setTimeout(() => alert(`เก่งมาก! พี่ฟีนให้ 5 ดาวเลย จับคู่ครบใน ${moves} ครั้ง 🎉`), 200);
+                const passed = moves <= 14;
+                const pct = moves <= 9 ? 100 : moves <= 11 ? 85 : moves <= 14 ? 70 : Math.max(30, Math.round((14 / moves) * 60));
+                const scoreEquiv = passed ? Math.max(4, Math.round((pct / 100) * 6)) : 2;
+                setTimeout(() => updateStageResult(stage, scoreEquiv, 6, pct, passed, stage.reviewTips), 300);
               }
             } else {
               SFX.playWrong();
@@ -1503,32 +1722,156 @@
       });
     }
 
-    function loadSubjectQuizGame(subjId, title) {
+    function loadQuizStage(stage) {
       stopTimer();
-      const qs = DATA.grades.flatMap((g) => g.quiz).filter((q) => q.subject === subjId);
-      stage.innerHTML = `
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-          <div style="width:54px; height:54px;">${ILLUS[subjId] || ''}</div>
-          <h3 style="margin:0;">${escapeHtml(title)}</h3>
-        </div>
-        <div id="subj-game-box"></div>
-      `;
-      mountQuiz(document.getElementById('subj-game-box'), qs);
+      const qs = DATA.grades.flatMap((g) => g.quiz).filter((q) => q.subject === stage.subj);
+      const areaRoot = document.getElementById('game-stage');
+      let index = 0;
+      let score = 0;
+      let answered = false;
+      const missedNotes = [];
+
+      function renderQ() {
+        const item = qs[index];
+        const pct = Math.round((index / qs.length) * 100);
+        const labels = ['ก', 'ข', 'ค', 'ง'];
+
+        areaRoot.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="width:48px; height:48px;">${ILLUS[stage.subj] || ''}</div>
+              <h3 style="margin:0;">ด่านที่ ${stage.id}: ${stage.icon} ${escapeHtml(stage.title)}</h3>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <span class="badge badge-primary">ข้อ ${index + 1}/${qs.length}</span>
+              <span class="badge badge-success">⭐ ${score}</span>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="quiz-question">${escapeHtml(item.q)}</div>
+          <div class="quiz-options">
+            ${item.options.map((opt, i) => `<button type="button" class="quiz-option" data-idx="${i}"><strong>${labels[i]}.</strong> <span>${escapeHtml(opt)}</span></button>`).join('')}
+          </div>
+          <div id="stage-q-fb"></div>
+          <div id="stage-q-next" style="display:flex; justify-content:flex-end;"></div>
+        `;
+
+        answered = false;
+        areaRoot.querySelectorAll('.quiz-option').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (answered) return;
+            answered = true;
+            const chosen = Number(btn.dataset.idx);
+            const ok = chosen === item.answer;
+            if (ok) {
+              score++;
+              SFX.playCorrect();
+            } else {
+              SFX.playWrong();
+              missedNotes.push(`ข้อที่ ${index + 1}: คำตอบที่ถูกคือ “${item.options[item.answer]}” — ${item.explain}`);
+            }
+            areaRoot.querySelectorAll('.quiz-option').forEach((b, i) => {
+              b.disabled = true;
+              if (i === item.answer) b.classList.add('correct');
+              else if (i === chosen && !ok) b.classList.add('wrong');
+            });
+            document.getElementById('stage-q-fb').innerHTML = `
+              <div class="quiz-feedback ${ok ? 'correct' : 'wrong'}">
+                <strong>${ok ? '🎉 เก่งมากค่ะ! ตอบถูกแล้ว' : '💡 มาดูเฉลยกันนะคะ:'}</strong> ${escapeHtml(item.explain)}
+              </div>`;
+            const isLast = index === qs.length - 1;
+            document.getElementById('stage-q-next').innerHTML = `
+              <button type="button" class="btn btn-primary btn-sm" id="stage-next-btn">${isLast ? 'ดูผลคะแนนด่านนี้' : 'ข้อถัดไป →'}</button>`;
+            document.getElementById('stage-next-btn').addEventListener('click', () => {
+              if (isLast) {
+                const finalPct = Math.round((score / qs.length) * 100);
+                updateStageResult(stage, score, qs.length, finalPct, finalPct >= 60, missedNotes);
+              } else {
+                index++;
+                renderQ();
+              }
+            });
+          });
+        });
+      }
+
+      if (!qs.length) {
+        areaRoot.innerHTML = `<p>ไม่พบคำถามในด่านนี้</p>`;
+        return;
+      }
+      renderQ();
     }
 
-    loadSpeedMath();
-    root.querySelectorAll('#game-tabs .tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        root.querySelectorAll('#game-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const g = btn.dataset.game;
-        if (g === 'math') loadSpeedMath();
-        else if (g === 'english') loadMemoryGame();
-        else if (g === 'science') loadSubjectQuizGame('science', '🔬 เกมนักวิทย์พิชิตดวงดาว');
-        else if (g === 'thai') loadSubjectQuizGame('thai', '📖 เกมเซียนภาษาไทย');
-        else loadSubjectQuizGame('social', '🌍 เกมตะลุยประวัติศาสตร์-ภูมิศาสตร์ไทย');
-      });
+    function loadActiveStage() {
+      const stage = STAGES.find((s) => s.id === activeStageId) || STAGES[0];
+      renderStageMap();
+      if (stage.key === 'math') loadSpeedMathStage(stage);
+      else if (stage.key === 'english') loadMemoryStage(stage);
+      else loadQuizStage(stage);
+    }
+
+    root.innerHTML = `
+      <section class="page-banner">
+        <div class="container">
+          <div class="banner-visual-grid">
+            <div>
+              <span class="badge badge-accent" style="margin-bottom:8px;">🎮 ผจญภัย 5 ด่าน พิชิตดาว By Feen</span>
+              <h1>🎮 เกมการเรียนรู้แบบเป็นด่าน (5 ด่าน 5 วิชา)</h1>
+              <p style="margin:0;">ผ่านแต่ละด่านให้ได้ตามเกณฑ์เพื่อปลดล็อกด่านถัดไป! หากได้คะแนนน้อย พี่ฟีนจะพาไปทบทวนอีกครั้งก่อนลุยใหม่นะคะ</p>
+            </div>
+            <div class="banner-visual-card">
+              <div class="banner-visual-photo">
+                <img src="assets/games-banner.jpg" alt="ลานเกมการเรียนรู้สนุกๆ">
+                <span class="classroom-banner-tag">⭐ สะสมสูงสุด 15 ดาว</span>
+              </div>
+              <div class="banner-visual-mascot">
+                <img src="assets/feen-mascot.jpg" alt="พี่ฟีน">
+                <span>เสียงพี่ฟีนผู้หญิง 💜</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="section">
+        <div class="container">
+          <div class="stage-progress-banner">
+            <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center;">
+              <div><small style="color:var(--text-muted); display:block;">ผ่านแล้ว</small><strong style="font-size:1.2rem; color:var(--success);" id="stage-passed-count">0 / 5 ด่าน</strong></div>
+              <div><small style="color:var(--text-muted); display:block;">ดาวสะสม</small><strong style="font-size:1.2rem; color:var(--accent);" id="stage-total-stars">0 / 15</strong></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-audio btn-sm" id="test-feen-voice-btn">🔊 ทดสอบเสียงพี่ฟีน</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="toggle-free-mode-btn">🔓 โหมดครู: เปิดทุกด่าน</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="reset-stages-btn">↺ เริ่มใหม่ตั้งแต่ด่าน 1</button>
+            </div>
+          </div>
+
+          <div class="stage-map" id="stage-map"></div>
+          <div id="game-stage" class="panel"></div>
+        </div>
+      </section>
+    `;
+
+    document.getElementById('test-feen-voice-btn')?.addEventListener('click', () => {
+      SFX.setEnabled(true);
+      SFX.speakLesson('สวัสดีค่ะเด็กๆ พี่ฟีนเองนะคะ พร้อมจะไปผจญภัยเก็บดาวครบทั้ง 5 ด่านกันหรือยังคะ!', 'th-TH');
     });
+
+    document.getElementById('toggle-free-mode-btn')?.addEventListener('click', (e) => {
+      freeMode = !freeMode;
+      e.target.textContent = freeMode ? '🔒 กลับสู่โหมดผ่านทีละด่าน' : '🔓 โหมดครู: เปิดทุกด่าน';
+      renderStageMap();
+    });
+
+    document.getElementById('reset-stages-btn')?.addEventListener('click', () => {
+      progress = {};
+      saveProgress(progress);
+      activeStageId = 1;
+      SFX.playPageTurn();
+      loadActiveStage();
+    });
+
+    loadActiveStage();
   }
 
   /* =========================================================
@@ -2240,6 +2583,43 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a'); a.href = url; a.download = 'feen_members.csv'; a.click(); URL.revokeObjectURL(url);
         });
+      } else if (activeTab === 'gsheet') {
+        const gs = window.KS_STATS;
+        const curUrl = gs ? gs.getSheetWebAppUrl() : '';
+        const pendingCount = allStats.filter((r) => !r.synced).length;
+        slot.innerHTML = `
+          <div class="panel">
+            <h3>📗 เชื่อมต่อ Google Sheet เก็บคะแนนหน่วยการเรียน</h3>
+            <p style="font-size:0.9rem;">Sheet ID: <code>${gs ? escapeHtml(gs.GOOGLE_SHEET_ID) : ''}</code> • <a href="${gs ? gs.GOOGLE_SHEET_LINK : '#'}" target="_blank">เปิดไฟล์ Google Sheet ↗</a></p>
+            <form id="adm-gsheet-form" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+              <input type="url" class="form-control" name="url" value="${escapeHtml(curUrl)}" placeholder="วาง Web App URL (https://script.google.com/macros/s/.../exec)" style="flex:1; min-width:260px;">
+              <button type="submit" class="btn btn-primary btn-sm">💾 บันทึก URL</button>
+            </form>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn btn-success btn-sm" id="adm-gs-sync">⬆️ ส่งคะแนนที่รอซิงค์ (${pendingCount} รายการ)</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="adm-gs-fetch">⬇️ ดึงคะแนนจาก Google Sheet</button>
+              <span id="adm-gs-msg" style="font-size:0.86rem; font-weight:700;"></span>
+            </div>
+          </div>`;
+        slot.querySelector('#adm-gsheet-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const url = new FormData(e.target).get('url');
+          if (gs) gs.setSheetWebAppUrl(url);
+          SFX.playCorrect();
+          document.getElementById('adm-gs-msg').textContent = '✅ บันทึก Web App URL แล้ว';
+        });
+        slot.querySelector('#adm-gs-sync')?.addEventListener('click', async () => {
+          const msg = document.getElementById('adm-gs-msg');
+          msg.textContent = '⏳ กำลังส่งข้อมูล...';
+          const res = await gs.syncPendingToSheet();
+          msg.textContent = (res.ok ? '✅ ' : '❌ ') + res.message;
+        });
+        slot.querySelector('#adm-gs-fetch')?.addEventListener('click', async () => {
+          const msg = document.getElementById('adm-gs-msg');
+          msg.textContent = '⏳ กำลังดึงข้อมูล...';
+          const res = await gs.fetchFromGoogleSheet();
+          msg.textContent = (res.ok ? '✅ ' : '❌ ') + res.message;
+        });
       } else {
         slot.innerHTML = `
           <div class="panel" style="margin-bottom:20px;">
@@ -2300,6 +2680,7 @@
           <div class="tabs" id="admin-tabs" style="margin-top:16px;">
             <button type="button" class="tab-btn active" data-tab="slips">💳 ตรวจสลิป &amp; อนุมัติ/ยกเลิก</button>
             <button type="button" class="tab-btn" data-tab="members">👥 สมาชิกทั้งหมด (1 ปี)</button>
+            <button type="button" class="tab-btn" data-tab="gsheet">📗 Google Sheet</button>
             <button type="button" class="tab-btn" data-tab="admins">🔐 จัดการแอดมิน</button>
           </div>
         </div>
